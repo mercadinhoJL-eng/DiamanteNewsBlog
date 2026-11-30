@@ -1,0 +1,98 @@
+<%- include('partials/head', { tab: 'admin' }) %>
+<main class="wrap admin">
+  <h1>👑 Painel Master</h1>
+  <nav class="subnav">
+    <a href="#redatores">Redatores</a>
+    <a href="#materias">Matérias</a>
+    <a href="#robo">Robô</a>
+    <a href="/estudio/novo">➕ Matéria</a>
+  </nav>
+
+  <div class="stats">
+    <div class="stat"><b><%= stats.totalPosts %></b><span>Notícias</span></div>
+    <div class="stat"><b><%= stats.totalUsers %></b><span>Redatores</span></div>
+    <div class="stat"><b><%= stats.totalViews %></b><span>Visualizações</span></div>
+  </div>
+
+  <% if (stats.pendingUsers || stats.pendingPosts) { %>
+    <div class="notice warn">🔔
+      <% if (stats.pendingUsers) { %><%= stats.pendingUsers %> redator(es) aguardando liberação. <% } %>
+      <% if (stats.pendingPosts) { %><%= stats.pendingPosts %> matéria(s) em revisão.<% } %>
+    </div>
+  <% } %>
+
+  <h2 id="redatores" class="sec">👥 Redatores</h2>
+  <% if (!users.length) { %><p class="empty">Nenhum redator cadastrado ainda.</p><% } %>
+  <% users.forEach(u => {
+    const expired = u.accessUntil && u.accessUntil <= now;
+    let label = '✅ Ativo';
+    if (u.status === 'blocked') label = '🚫 Bloqueado';
+    else if (u.status === 'pending') label = '⏳ Aguardando liberação';
+    else if (expired) label = '⌛ Vencido';
+  %>
+    <div class="ucard">
+      <div class="uhead"><b><%= u.blogName || '(sem blog ainda)' %></b><span class="badge"><%= label %></span></div>
+      <small><%= u.email %> • cadastro em <%= fmtDate(u.createdAt) %></small>
+      <small>Acesso: <%= u.accessUntil ? 'até ' + fmtDate(u.accessUntil) : (u.status === 'active' ? 'sem limite' : '—') %></small>
+
+      <form method="post" action="/admin/usuario/<%= u._id %>" class="row wrap">
+        <select name="days">
+          <option value="7">7 dias</option>
+          <option value="20" selected>20 dias (teste)</option>
+          <option value="30">30 dias</option>
+          <option value="90">90 dias</option>
+          <option value="180">180 dias</option>
+          <option value="365">365 dias</option>
+        </select>
+        <button class="btn primary" name="action" value="dias">Liberar</button>
+        <button class="btn" name="action" value="sempre">♾️ Sem limite</button>
+        <% if (u.status === 'blocked') { %>
+          <button class="btn" name="action" value="desbloquear">Desbloquear</button>
+        <% } else { %>
+          <button class="btn danger" name="action" value="bloquear">Bloquear</button>
+        <% } %>
+      </form>
+
+      <form method="post" action="/admin/usuario/<%= u._id %>" class="row">
+        <input type="hidden" name="action" value="nota">
+        <input type="text" name="note" value="<%= u.adminNote %>" placeholder="Anotação (ex: pagou Pix dia 30)">
+        <button class="btn" type="submit">Salvar</button>
+      </form>
+    </div>
+  <% }) %>
+
+  <h2 id="materias" class="sec">📰 Matérias (últimas 100)</h2>
+  <% posts.forEach(p => { %>
+    <form class="pcard" method="post" action="/admin/materia/<%= p._id %>">
+      <b><%= p.featured ? '⭐ ' : '' %><%= p.title %></b>
+      <small><%= p.author ? (p.author.blogName || p.author.email) : '—' %> • <%= p.status %> • 👁 <%= p.views %> • <%= fmtDate(p.createdAt) %></small>
+      <div class="row wrap">
+        <a class="btn" href="/n/<%= p.slug %>">Ver</a>
+        <a class="btn" href="/estudio/editar/<%= p._id %>">Editar</a>
+        <% if (p.featured) { %>
+          <button class="btn" name="action" value="desdestacar">Tirar destaque</button>
+        <% } else { %>
+          <button class="btn" name="action" value="destacar">⭐ Destacar</button>
+        <% } %>
+        <% if (p.status !== 'published') { %><button class="btn" name="action" value="aprovar">✅ Aprovar</button><% } %>
+        <% if (p.status !== 'hidden') { %><button class="btn" name="action" value="ocultar">Ocultar</button><% } %>
+        <button class="btn danger" name="action" value="excluir" onclick="return confirm('Excluir definitivamente esta matéria?')">Excluir</button>
+      </div>
+    </form>
+  <% }) %>
+
+  <h2 id="robo" class="sec">🤖 Robô Interno</h2>
+  <form method="post" action="/admin/robo" class="form">
+    <label class="check"><input type="checkbox" name="trendingEnabled" <%= settings.trendingEnabled ? 'checked' : '' %>> Auto-curadoria "Em Alta"</label>
+    <label>Visualizações para entrar em destaque
+      <input type="number" name="trendingThreshold" min="1" value="<%= settings.trendingThreshold %>">
+    </label>
+    <label class="check"><input type="checkbox" name="moderatorEnabled" <%= settings.moderatorEnabled ? 'checked' : '' %>> Filtro moderador automático</label>
+    <label>Palavras bloqueadas (uma por linha)
+      <textarea name="blockedWords" rows="5"><%= settings.blockedWords.join('\n') %></textarea>
+    </label>
+    <label class="check"><input type="checkbox" name="schedulingEnabled" <%= settings.schedulingEnabled ? 'checked' : '' %>> Agendamento de publicação</label>
+    <button class="btn primary" type="submit">Salvar robô</button>
+  </form>
+</main>
+<%- include('partials/foot', { tab: 'admin' }) %>
