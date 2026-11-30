@@ -1,0 +1,16 @@
+<%- include('partials/head', { tab: 'studio' }) %>
+<main class="wrap center">
+  <% if (reason === 'pending') { %>
+    <h1>⏳ Conta criada!</h1>
+    <p>Seu cadastro foi enviado ao administrador do Diamante News. Assim que ele liberar seu acesso, você poderá criar seu blog e publicar.</p>
+  <% } else if (reason === 'blocked') { %>
+    <h1>🚫 Acesso bloqueado</h1>
+    <p>Seu acesso está bloqueado. Fale com o administrador do Diamante News para regularizar.</p>
+  <% } else { %>
+    <h1>⌛ Acesso vencido</h1>
+    <p>O período do seu blog terminou. Fale com o administrador para renovar. Suas matérias continuam salvas.</p>
+  <% } %>
+  <a class="btn" href="/">Ver o portal</a>
+  <a class="btn" href="/auth/logout">Sair</a>
+</main>
+<%- include('partials/foot', { tab: 'studio' }) %>
