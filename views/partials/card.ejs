@@ -1,0 +1,14 @@
+<article class="card">
+  <a href="/n/<%= p.slug %>" class="cimg">
+    <% if (p.images[0]) { %><img loading="lazy" src="<%= p.images[0] %>" alt=""><% } else { %><div class="noimg">💎</div><% } %>
+  </a>
+  <div class="cbody">
+    <div class="meta"><span class="tag" data-cat="<%= p.category %>"><%= p.category %></span><span><%= fmtDate(p.publishAt) %></span></div>
+    <a href="/n/<%= p.slug %>"><h3><%= p.title %></h3></a>
+    <p><%= p.summary %></p>
+    <div class="cfoot">
+      <% if (p.author && p.author.blogSlug) { %><a class="byblog" href="/blog/<%= p.author.blogSlug %>"><%= p.author.blogName %></a><% } else { %><span></span><% } %>
+      <button class="share-mini" type="button" data-title="<%= p.title %>" data-url="/n/<%= p.slug %>">📤 Compartilhar</button>
+    </div>
+  </div>
+</article>
