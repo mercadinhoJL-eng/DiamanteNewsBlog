@@ -1,0 +1,49 @@
+<%- include('partials/head', { tab: 'studio' }) %>
+<% if (user.blogWallpaper) { %><img class="wallpaper" src="<%= user.blogWallpaper %>" alt=""><% } %>
+<div class="wallpaper-shade"></div>
+<%
+const labels = { published: '✅ Publicada', scheduled: '⏰ Agendada', pending: '🕵️ Em revisão', hidden: '🚫 Oculta' };
+const msgs = {
+  published: '✅ Matéria publicada!',
+  scheduled: '⏰ Matéria agendada! O robô vai publicar no horário marcado.',
+  pending: '🕵️ Sua matéria foi enviada para revisão do administrador.',
+  hidden: 'Matéria salva (está oculta pelo administrador).'
+};
+const left = user.accessUntil ? Math.ceil((user.accessUntil - Date.now()) / 86400000) : null;
+%>
+<main class="wrap">
+  <section class="blogheader">
+    <% if (user.blogLogo) { %><img class="logo" src="<%= user.blogLogo %>" alt=""><% } %>
+    <h1><%= user.blogName %></h1>
+    <div class="row wrap center-row">
+      <a class="btn" href="/blog/<%= user.blogSlug %>">Ver meu blog</a>
+      <button class="btn copylink" type="button" data-url="/blog/<%= user.blogSlug %>">🔗 Copiar link</button>
+      <a class="btn" href="/estudio/blog">🎨 Editar blog</a>
+    </div>
+  </section>
+
+  <% if (user.role !== 'admin') { %>
+    <div class="notice">Seu acesso: <%= left === null ? 'sem data limite' : left + ' dia(s) restante(s) (até ' + fmtDate(user.accessUntil) + ')' %></div>
+  <% } %>
+  <% if (saved && msgs[saved]) { %><div class="notice ok"><%= msgs[saved] %></div><% } %>
+
+  <a class="btn primary block" href="/estudio/novo">➕ Nova matéria</a>
+
+  <h2 class="sec">Minhas matérias</h2>
+  <% if (!posts.length) { %><p class="empty">Você ainda não publicou nada. Toque em "Nova matéria".</p><% } %>
+  <% posts.forEach(p => { %>
+    <div class="pcard">
+      <b><%= p.title %></b>
+      <small><%= labels[p.status] || p.status %> • 👁 <%= p.views %> • <%= fmtDate(p.publishAt) %></small>
+      <div class="row wrap">
+        <a class="btn" href="/n/<%= p.slug %>">Ver</a>
+        <button class="btn copylink" type="button" data-url="/n/<%= p.slug %>">🔗 Link</button>
+        <a class="btn" href="/estudio/editar/<%= p._id %>">✏️ Editar</a>
+        <form method="post" action="/estudio/excluir/<%= p._id %>" onsubmit="return confirm('Excluir esta matéria?')">
+          <button class="btn danger" type="submit">🗑️</button>
+        </form>
+      </div>
+    </div>
+  <% }) %>
+</main>
+<%- include('partials/foot', { tab: 'studio' }) %>
