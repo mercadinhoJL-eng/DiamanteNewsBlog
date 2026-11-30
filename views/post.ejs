@@ -1,0 +1,49 @@
+<%- include('partials/head', { tab: 'portal' }) %>
+<main class="wrap article">
+  <% if (preview) { %>
+    <div class="notice warn">Pré-visualização: esta matéria ainda não está pública (status: <%= post.status %>).</div>
+  <% } %>
+  <span class="tag" data-cat="<%= post.category %>"><%= post.category %></span>
+  <h1><%= post.title %></h1>
+  <% if (post.subtitle) { %><p class="sub"><%= post.subtitle %></p><% } %>
+
+  <div class="byline">
+    <% if (author.blogLogo) { %><img class="avatar" src="<%= author.blogLogo %>" alt=""><% } %>
+    <div>
+      <% if (author.blogSlug) { %><a href="/blog/<%= author.blogSlug %>"><b><%= author.blogName %></b></a><% } else { %><b>Diamante News</b><% } %>
+      <small><%= fmtDate(post.publishAt) %> • 👁 <%= post.views %></small>
+    </div>
+  </div>
+
+  <% if (post.images.length) { %>
+    <div class="gallery">
+      <% post.images.forEach(src => { %>
+        <a href="<%= src %>" target="_blank" rel="noopener"><img src="<%= src %>" alt="" loading="lazy"></a>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <% embeds.forEach(v => { %>
+    <div class="video">
+      <% if (v.type === 'iframe') { %>
+        <iframe src="<%= v.src %>" allowfullscreen loading="lazy" allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+      <% } else { %>
+        <video src="<%= v.src %>" controls playsinline preload="metadata"></video>
+      <% } %>
+    </div>
+  <% }) %>
+
+  <% if (post.audio) { %>
+    <div class="voice" data-src="<%= post.audio %>">
+      <button type="button" class="vplay">▶</button>
+      <div class="vbar"><i></i></div>
+      <span class="vtime">0:00</span>
+    </div>
+  <% } %>
+
+  <div class="text"><%= post.body %></div>
+
+  <textarea id="shareText" hidden><%= shareText %></textarea>
+  <button id="shareBtn" class="sharefix" type="button" data-url="<%= url %>">📲 Compartilhar no WhatsApp</button>
+</main>
+<%- include('partials/foot', { tab: 'portal' }) %>
