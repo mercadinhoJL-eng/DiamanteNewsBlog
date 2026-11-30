@@ -1,0 +1,26 @@
+<%- include('partials/head', { tab: 'studio', studioJs: true }) %>
+<main class="wrap narrow">
+  <h1>🎨 Configure seu blog</h1>
+  <p class="muted">Este nome aparece em todas as suas notícias. O site continua sendo Diamante News.</p>
+  <% if (error) { %><div class="notice warn"><%= error %></div><% } %>
+
+  <form method="post" action="/estudio/blog" class="form">
+    <label>Nome do seu blog / canal
+      <input type="text" name="blogName" maxlength="50" required value="<%= user.blogName %>" placeholder="Ex: Notícias da Cidade">
+    </label>
+    <label>Descrição curta (opcional)
+      <input type="text" name="blogBio" maxlength="200" value="<%= user.blogBio %>" placeholder="Ex: Tudo que acontece na nossa região">
+    </label>
+
+    <label>Logo / foto de perfil</label>
+    <input type="file" accept="image/*" data-upload="blogLogo">
+    <input type="url" id="blogLogo" name="blogLogo" value="<%= user.blogLogo %>" placeholder="ou cole o link da imagem">
+
+    <label>Papel de parede do seu blog</label>
+    <input type="file" accept="image/*" data-upload="blogWallpaper">
+    <input type="url" id="blogWallpaper" name="blogWallpaper" value="<%= user.blogWallpaper %>" placeholder="ou cole o link da imagem">
+
+    <button class="btn primary" type="submit">Salvar blog</button>
+  </form>
+</main>
+<%- include('partials/foot', { tab: 'studio', studioJs: true }) %>
