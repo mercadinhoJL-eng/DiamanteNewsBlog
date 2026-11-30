@@ -1,0 +1,11 @@
+<nav class="bottomnav">
+  <a href="/" class="<%= locals.tab === 'portal' ? 'on' : '' %>"><span>📰</span>Portal</a>
+  <a href="/estudio" class="<%= locals.tab === 'studio' ? 'on' : '' %>"><span>✍️</span>Estúdio</a>
+  <% if (user && user.role === 'admin') { %>
+  <a href="/admin" class="<%= locals.tab === 'admin' ? 'on' : '' %>"><span>👑</span>Painel</a>
+  <% } %>
+</nav>
+<script src="/js/app.js"></script>
+<% if (locals.studioJs) { %><script src="/js/studio.js"></script><% } %>
+</body>
+</html>
