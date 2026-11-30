@@ -1,0 +1,32 @@
+<%
+const pageTitle = locals.title || 'Diamante News';
+const ogT = locals.ogTitle || pageTitle;
+const ogD = locals.ogDescription || 'Notícias de verdade, perto de você.';
+const ogI = locals.ogImage || (siteUrl + '/icons/icon-512.png');
+const ogU = locals.url || (siteUrl + '/');
+-%>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title><%= pageTitle === 'Diamante News' ? 'Diamante News' : pageTitle + ' • Diamante News' %></title>
+<meta name="description" content="<%= ogD %>">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Diamante News">
+<meta property="og:title" content="<%= ogT %>">
+<meta property="og:description" content="<%= ogD %>">
+<meta property="og:image" content="<%= ogI %>">
+<meta property="og:url" content="<%= ogU %>">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body data-cloud="<%= cloud.name %>" data-preset="<%= cloud.preset %>">
+<header class="topbar">
+  <a class="brand" href="/">💎 Diamante <span>News</span></a>
+  <% if (user) { %><a class="toplink" href="/auth/logout">Sair</a><% } %>
+</header>
