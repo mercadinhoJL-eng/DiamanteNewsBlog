@@ -1,0 +1,51 @@
+<%- include('partials/head', { tab: 'studio', studioJs: true }) %>
+<% const p = post || {}; %>
+<main class="wrap narrow">
+  <h1><%= p._id ? '✏️ Editar matéria' : '➕ Nova matéria' %></h1>
+  <% if (error) { %><div class="notice warn"><%= error %></div><% } %>
+
+  <form method="post" action="/estudio/salvar" class="form" id="postForm">
+    <% if (p._id) { %><input type="hidden" name="id" value="<%= p._id %>"><% } %>
+
+    <label>Título
+      <input type="text" name="title" maxlength="150" required value="<%= p.title || '' %>">
+    </label>
+    <label>Subtítulo (opcional)
+      <input type="text" name="subtitle" maxlength="200" value="<%= p.subtitle || '' %>">
+    </label>
+    <label>Categoria
+      <select name="category">
+        <% categories.forEach(c => { %><option value="<%= c %>" <%= p.category === c ? 'selected' : '' %>><%= c %></option><% }) %>
+      </select>
+    </label>
+    <label>Texto da notícia
+      <textarea name="body" rows="10" required><%= p.body || '' %></textarea>
+    </label>
+
+    <h3>📷 Fotos</h3>
+    <input type="file" id="imgFiles" accept="image/*" multiple>
+    <div id="imgThumbs" class="thumbs"></div>
+    <textarea name="images" id="images" rows="3" placeholder="Links das fotos (um por linha)"><%= (p.images || []).join('\n') %></textarea>
+
+    <h3>🎬 Vídeos</h3>
+    <textarea name="videos" rows="3" placeholder="Links do YouTube, Google Drive ou MP4 (um por linha)"><%= (p.videos || []).join('\n') %></textarea>
+
+    <h3>🎙️ Áudio</h3>
+    <div class="row wrap">
+      <button class="btn" type="button" id="recBtn">🎙️ Gravar</button>
+      <span id="recTime" class="muted"></span>
+    </div>
+    <audio id="recPreview" controls hidden></audio>
+    <input type="file" id="audioFile" accept="audio/*">
+    <input type="url" name="audio" id="audio" value="<%= p.audio || '' %>" placeholder="ou cole o link do áudio">
+
+    <h3>⏰ Agendar (opcional)</h3>
+    <input type="datetime-local" name="publishAt" value="<%= toLocalInput(p.publishAt) %>">
+    <small class="muted">Deixe vazio para publicar agora.</small>
+
+    <div id="uploadStatus" class="muted"></div>
+    <button class="btn primary" type="submit" id="saveBtn">Salvar matéria</button>
+    <a class="btn" href="/estudio">Cancelar</a>
+  </form>
+</main>
+<%- include('partials/foot', { tab: 'studio', studioJs: true }) %>
