@@ -1,0 +1,16 @@
+<%- include('partials/head', { tab: 'portal' }) %>
+<% if (blog.blogWallpaper) { %><img class="wallpaper" src="<%= blog.blogWallpaper %>" alt=""><% } %>
+<div class="wallpaper-shade"></div>
+<main class="wrap">
+  <section class="blogheader">
+    <% if (blog.blogLogo) { %><img class="logo" src="<%= blog.blogLogo %>" alt=""><% } %>
+    <h1><%= blog.blogName %></h1>
+    <% if (blog.blogBio) { %><p><%= blog.blogBio %></p><% } %>
+    <small>Publicado no Diamante News</small>
+  </section>
+  <% if (!posts.length) { %><p class="empty">Este blog ainda não publicou matérias.</p><% } %>
+  <% posts.forEach(p => { %>
+    <%- include('partials/card', { p: p, fmtDate: fmtDate }) %>
+  <% }) %>
+</main>
+<%- include('partials/foot', { tab: 'portal' }) %>
