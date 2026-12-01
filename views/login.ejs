@@ -9,12 +9,16 @@
     <label>E-mail<input type="email" name="email" value="<%= email %>" required autocomplete="email"></label>
     <label>Senha<input type="password" name="password" required autocomplete="current-password"></label>
     <button class="btn primary" type="submit">Entrar</button>
+    <% if (supportPhone) { %>
+      <a class="btn" href="<%= waLink(supportPhone, 'Olá! Esqueci minha senha do Diamante News. Meu e-mail de cadastro é: ' + email) %>" target="_blank" rel="noopener">🔑 Esqueci minha senha (WhatsApp)</a>
+    <% } %>
     <p class="muted">Ainda não tem conta? <a href="#" data-show="f-register">Criar conta</a></p>
   </form>
 
   <form id="f-register" method="post" action="/auth/register" class="form" <%- mode === 'register' ? '' : 'hidden' %>>
     <h2>Criar conta</h2>
     <label>E-mail<input type="email" name="email" value="<%= email %>" required autocomplete="email"></label>
+    <label>Seu WhatsApp (com DDD)<input type="tel" name="whatsapp" value="<%= locals.whatsapp || '' %>" required placeholder="Ex: 71999998888" autocomplete="tel"></label>
     <label>Senha (mínimo 6 letras)<input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
     <button class="btn primary" type="submit">Criar minha conta</button>
     <p class="muted">Depois de criar, o administrador libera seu acesso. Já tem conta? <a href="#" data-show="f-login">Entrar</a></p>
