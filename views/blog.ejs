@@ -6,6 +6,10 @@
     <% if (blog.blogLogo) { %><img class="logo" src="<%= blog.blogLogo %>" alt=""><% } %>
     <h1><%= blog.blogName %></h1>
     <% if (blog.blogBio) { %><p><%= blog.blogBio %></p><% } %>
+    <% if (blog.city) { %><p>📍 <%= blog.city %></p><% } %>
+    <% if (blog.contactWhatsapp) { %>
+      <a class="btn primary" href="<%= waLink(blog.contactWhatsapp, 'Olá! Vi o seu blog no Diamante News.') %>" target="_blank" rel="noopener">💬 Falar no WhatsApp</a>
+    <% } %>
     <small>Publicado no Diamante News</small>
   </section>
   <% if (!posts.length) { %><p class="empty">Este blog ainda não publicou matérias.</p><% } %>
