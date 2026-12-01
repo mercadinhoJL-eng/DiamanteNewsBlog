@@ -15,6 +15,9 @@ const userSchema = new mongoose.Schema({
   blogWallpaper: { type: String, default: '' },
   blogBio: { type: String, default: '' },
   adminNote: { type: String, default: '' },
+  // aceite dos Termos de Uso
+  termsAcceptedAt: { type: Date, default: null },
+  termsVersion: { type: String, default: '' },
   createdAt: { type: Date, default: Date.now }
 });
 
