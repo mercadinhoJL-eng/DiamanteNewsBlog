@@ -3,6 +3,8 @@ const path = require('path');
 const mongoose = require('mongoose');
 const cookieParser = require('cookie-parser');
 const { loadUser } = require('./middleware/auth');
+const { getSettings } = require('./utils/robot');
+const { normalizePhone, waLink } = require('./utils/whatsapp');
 
 const app = express();
 
@@ -24,6 +26,22 @@ app.use((req, res, next) => {
     name: process.env.CLOUDINARY_CLOUD_NAME || '',
     preset: process.env.CLOUDINARY_UPLOAD_PRESET || ''
   };
+  next();
+});
+
+// WhatsApp de suporte: vem do painel do dono (guardado no banco), não do código
+app.locals.supportCache = { at: 0, phone: '' };
+app.use(async (req, res, next) => {
+  const c = app.locals.supportCache;
+  try {
+    if (Date.now() - c.at > 60000) {
+      const s = await getSettings();
+      c.phone = normalizePhone(s.supportWhatsapp);
+      c.at = Date.now();
+    }
+  } catch (e) {}
+  res.locals.supportPhone = c.phone;
+  res.locals.waLink = waLink;
   next();
 });
 
