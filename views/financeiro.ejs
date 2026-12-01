@@ -1,0 +1,86 @@
+<%- include('partials/head', { tab: 'admin' }) %>
+<%
+const okMsg = { pago: '✅ Pagamento registrado e acesso liberado!', excluido: '🗑️ Lançamento excluído.' };
+const errMsg = {
+  valor: 'Valor inválido. Exemplo: 30 ou 30,50',
+  redator: 'Escolha o redator.'
+};
+const monthName = (k) => {
+  const p = String(k).split('-');
+  const nomes = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  return (nomes[parseInt(p[1], 10) - 1] || p[1]) + '/' + p[0];
+};
+%>
+<main class="wrap admin">
+  <h1>💰 Financeiro</h1>
+  <nav class="subnav">
+    <a href="/admin">← Painel</a>
+    <a href="#registrar">Registrar pagamento</a>
+    <a href="#historico">Histórico</a>
+  </nav>
+
+  <% if (ok && okMsg[ok]) { %><div class="notice ok"><%= okMsg[ok] %></div><% } %>
+  <% if (erro && errMsg[erro]) { %><div class="notice warn"><%= errMsg[erro] %></div><% } %>
+
+  <div class="stats">
+    <div class="stat"><b><%= brl(month.total) %></b><span>Neste mês</span></div>
+    <div class="stat"><b><%= month.n %></b><span>Pagamentos no mês</span></div>
+    <div class="stat"><b><%= brl(all.total) %></b><span>Total recebido</span></div>
+  </div>
+
+  <h2 id="registrar" class="sec">➕ Registrar pagamento</h2>
+  <% if (!users.length) { %><p class="empty">Ainda não há redatores cadastrados.</p><% } else { %>
+  <form method="post" action="/admin/financeiro/pagamento" class="form">
+    <label>Redator
+      <select name="userId" required>
+        <option value="">Escolha...</option>
+        <% users.forEach(u => { %>
+          <option value="<%= u._id %>"><%= u.blogName || u.email %> (<%= u.email %>)</option>
+        <% }) %>
+      </select>
+    </label>
+    <label>Valor pago (R$)
+      <input type="text" name="amount" inputmode="decimal" required placeholder="Ex: 30 ou 30,50">
+    </label>
+    <label>Dias de acesso a liberar
+      <select name="days">
+        <option value="30" selected>30 dias (1 mês)</option>
+        <option value="90">90 dias (3 meses)</option>
+        <option value="180">180 dias (6 meses)</option>
+        <option value="365">365 dias (1 ano)</option>
+        <option value="7">7 dias</option>
+      </select>
+    </label>
+    <label>Forma de pagamento
+      <select name="method">
+        <% methods.forEach(m => { %><option value="<%= m %>"><%= m %></option><% }) %>
+      </select>
+    </label>
+    <label>Observação (opcional)
+      <input type="text" name="note" maxlength="200" placeholder="Ex: pagou pelo Pix do Nubank">
+    </label>
+    <button class="btn primary" type="submit">Registrar e liberar acesso</button>
+    <small class="muted">Os dias são somados ao acesso atual do redator (ou contam a partir de hoje se já venceu).</small>
+  </form>
+  <% } %>
+
+  <% if (byMonth.length) { %>
+    <h2 class="sec">📅 Por mês</h2>
+    <% byMonth.forEach(m => { %>
+      <div class="pcard"><b><%= monthName(m._id) %>: <%= brl(m.total) %></b><small><%= m.n %> pagamento(s)</small></div>
+    <% }) %>
+  <% } %>
+
+  <h2 id="historico" class="sec">🧾 Últimos pagamentos</h2>
+  <% if (!payments.length) { %><p class="empty">Nenhum pagamento registrado ainda.</p><% } %>
+  <% payments.forEach(p => { %>
+    <div class="pcard">
+      <b><%= brl(p.amountCents) %> • <%= p.label || '(sem nome)' %></b>
+      <small><%= fmtDate(p.paidAt) %> • <%= p.method %> • +<%= p.days %> dia(s)<%= p.note ? ' • ' + p.note : '' %></small>
+      <form method="post" action="/admin/financeiro/excluir/<%= p._id %>" onsubmit="return confirm('Excluir este lançamento? Os dias de acesso já liberados continuam.')">
+        <button class="btn danger" type="submit">🗑️ Excluir lançamento</button>
+      </form>
+    </div>
+  <% }) %>
+</main>
+<%- include('partials/foot', { tab: 'admin' }) %>
