@@ -1,12 +1,28 @@
 <%- include('partials/head', { tab: 'admin' }) %>
+<%
+const okMsg = {
+  senha: '🔑 Senha redefinida! Avise o redator pelo WhatsApp.',
+  zap: '✅ WhatsApp salvo!',
+  config: '✅ Configurações salvas!',
+  excluido: '🗑️ Redator excluído.'
+};
+const errMsg = {
+  senha: 'A nova senha precisa ter no mínimo 6 caracteres.',
+  zap: 'Número de WhatsApp inválido. Use DDD + número, exemplo: 71999998888'
+};
+%>
 <main class="wrap admin">
   <h1>👑 Painel Master</h1>
   <nav class="subnav">
     <a href="#redatores">Redatores</a>
     <a href="#materias">Matérias</a>
     <a href="#robo">Robô</a>
+    <a href="#config">⚙️ Config</a>
     <a href="/estudio/novo">➕ Matéria</a>
   </nav>
+
+  <% if (ok && okMsg[ok]) { %><div class="notice ok"><%= okMsg[ok] %></div><% } %>
+  <% if (erro && errMsg[erro]) { %><div class="notice warn"><%= errMsg[erro] %></div><% } %>
 
   <div class="stats">
     <div class="stat"><b><%= stats.totalPosts %></b><span>Notícias</span></div>
@@ -14,9 +30,14 @@
     <div class="stat"><b><%= stats.totalViews %></b><span>Visualizações</span></div>
   </div>
 
-  <% if (stats.pendingUsers || stats.pendingPosts) { %>
+  <% if (!settings.supportWhatsapp) { %>
+    <div class="notice warn">⚠️ Cadastre o seu WhatsApp de suporte em <a href="#config"><b>⚙️ Config</b></a>. Sem ele, os redatores não conseguem te chamar pelo site.</div>
+  <% } %>
+
+  <% if (stats.pendingUsers || stats.pendingPosts || stats.expiring) { %>
     <div class="notice warn">🔔
       <% if (stats.pendingUsers) { %><%= stats.pendingUsers %> redator(es) aguardando liberação. <% } %>
+      <% if (stats.expiring) { %><%= stats.expiring %> acesso(s) vencido(s) ou vencendo em até 5 dias. <% } %>
       <% if (stats.pendingPosts) { %><%= stats.pendingPosts %> matéria(s) em revisão.<% } %>
     </div>
   <% } %>
@@ -24,16 +45,35 @@
   <h2 id="redatores" class="sec">👥 Redatores</h2>
   <% if (!users.length) { %><p class="empty">Nenhum redator cadastrado ainda.</p><% } %>
   <% users.forEach(u => {
-    const expired = u.accessUntil && u.accessUntil <= now;
+    const left = u.left;
+    const expired = u.status === 'active' && left !== null && left <= 0;
+    const soon = u.status === 'active' && left !== null && left > 0 && left <= 5;
     let label = '✅ Ativo';
     if (u.status === 'blocked') label = '🚫 Bloqueado';
     else if (u.status === 'pending') label = '⏳ Aguardando liberação';
     else if (expired) label = '⌛ Vencido';
+    else if (soon) label = '⚠️ Vence em ' + left + ' dia(s)';
+
+    let msg = 'Olá! Seu acesso ao Diamante News está liberado: ' + siteUrl + '/estudio';
+    let wlabel = '💬 WhatsApp';
+    if (u.status === 'pending') msg = 'Olá! Recebi seu cadastro no Diamante News. Já vou liberar seu acesso!';
+    else if (u.status === 'blocked') msg = 'Olá! Seu acesso ao Diamante News está bloqueado. Vamos conversar?';
+    else if (expired || soon) {
+      wlabel = '💰 Cobrar renovação';
+      msg = 'Olá! Seu acesso ao Diamante News ' + (expired ? 'venceu' : 'vence em ' + left + ' dia(s)') + '. Quer renovar?';
+      if (settings.pixInfo) msg += '\n' + settings.pixInfo;
+    }
+    const zap = waLink(u.whatsapp || '', msg);
   %>
     <div class="ucard">
       <div class="uhead"><b><%= u.blogName || '(sem blog ainda)' %></b><span class="badge"><%= label %></span></div>
       <small><%= u.email %> • cadastro em <%= fmtDate(u.createdAt) %></small>
-      <small>Acesso: <%= u.accessUntil ? 'até ' + fmtDate(u.accessUntil) : (u.status === 'active' ? 'sem limite' : '—') %></small>
+      <small>WhatsApp: <%= u.whatsapp || 'não informado' %></small>
+      <small>Acesso: <%= u.accessUntil ? 'até ' + fmtDate(u.accessUntil) + (left !== null && left > 0 ? ' (' + left + ' dia(s))' : '') : (u.status === 'active' ? 'sem limite' : '—') %></small>
+
+      <% if (zap) { %>
+        <a class="btn primary" href="<%= zap %>" target="_blank" rel="noopener"><%= wlabel %></a>
+      <% } %>
 
       <form method="post" action="/admin/usuario/<%= u._id %>" class="row wrap">
         <select name="days">
@@ -54,9 +94,25 @@
       </form>
 
       <form method="post" action="/admin/usuario/<%= u._id %>" class="row">
-        <input type="hidden" name="action" value="nota">
-        <input type="text" name="note" value="<%= u.adminNote %>" placeholder="Anotação (ex: pagou Pix dia 30)">
+        <input type="hidden" name="action" value="senha">
+        <input type="text" name="newPassword" minlength="6" placeholder="Nova senha do redator (mín. 6)">
+        <button class="btn" type="submit">🔑 Redefinir</button>
+      </form>
+
+      <form method="post" action="/admin/usuario/<%= u._id %>" class="row">
+        <input type="hidden" name="action" value="whatsapp">
+        <input type="tel" name="phone" value="<%= u.whatsapp || '' %>" placeholder="WhatsApp do redator">
         <button class="btn" type="submit">Salvar</button>
+      </form>
+
+      <form method="post" action="/admin/usuario/<%= u._id %>" class="row">
+        <input type="hidden" name="action" value="nota">
+        <input type="text" name="note" value="<%= u.adminNote || '' %>" placeholder="Anotação (ex: pagou Pix dia 30)">
+        <button class="btn" type="submit">Salvar</button>
+      </form>
+
+      <form method="post" action="/admin/usuario/<%= u._id %>" onsubmit="return confirm('Excluir este redator e TODAS as matérias dele? Não dá para desfazer.')">
+        <button class="btn danger" name="action" value="excluir">🗑️ Excluir redator</button>
       </form>
     </div>
   <% }) %>
@@ -93,6 +149,18 @@
     </label>
     <label class="check"><input type="checkbox" name="schedulingEnabled" <%= settings.schedulingEnabled ? 'checked' : '' %>> Agendamento de publicação</label>
     <button class="btn primary" type="submit">Salvar robô</button>
+  </form>
+
+  <h2 id="config" class="sec">⚙️ Configurações do site</h2>
+  <form method="post" action="/admin/config" class="form">
+    <label>Seu WhatsApp de suporte (com DDD)
+      <input type="tel" name="supportWhatsapp" value="<%= settings.supportWhatsapp || '' %>" placeholder="Ex: 71999998888">
+    </label>
+    <small class="muted">É para este número que os redatores mandam mensagem (cadastro, senha, renovação). Fica guardado só no seu painel.</small>
+    <label>Dados de pagamento (vão na mensagem de cobrança)
+      <textarea name="pixInfo" rows="3" placeholder="Ex: Pix: seuemail@gmail.com • Mensal: R$ 30"><%= settings.pixInfo || '' %></textarea>
+    </label>
+    <button class="btn primary" type="submit">Salvar configurações</button>
   </form>
 </main>
 <%- include('partials/foot', { tab: 'admin' }) %>
