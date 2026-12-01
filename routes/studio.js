@@ -6,6 +6,8 @@ const { requireWriter, hasAccess, accessReason } = require('../middleware/auth')
 const { CATEGORIES, uniqueSlug, makeSummary, fmtDate } = require('../utils/helpers');
 const { getSettings, hasBlockedWord } = require('../utils/robot');
 const { parseUrls, cleanUrl, toLocalInput, fromLocalInput } = require('../utils/media');
+const { normalizePhone } = require('../utils/whatsapp');
+const { isEnabled } = require('../utils/types');
 
 const router = express.Router();
 
@@ -22,7 +24,7 @@ router.get('/', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Configurar / editar o blog (nome, logo, papel de parede)
+// Configurar / editar o blog (nome, logo, papel de parede, WhatsApp, cidade)
 router.get('/blog', requireWriter, (req, res) => {
   res.render('blog-setup', { title: SETUP_TITLE, error: null });
 });
@@ -34,6 +36,12 @@ router.post('/blog', requireWriter, async (req, res, next) => {
     if (name.length < 3) {
       return res.render('blog-setup', { title: SETUP_TITLE, error: 'O nome do blog precisa ter ao menos 3 letras.' });
     }
+    const waRaw = String(req.body.contactWhatsapp || '').trim();
+    const wa = normalizePhone(waRaw);
+    if (waRaw && !wa) {
+      return res.render('blog-setup', { title: SETUP_TITLE, error: 'WhatsApp inválido. Use DDD + número, exemplo: 71999998888' });
+    }
+
     if (name !== u.blogName || !u.blogSlug) {
       u.blogSlug = await uniqueSlug(User, name, 'blogSlug', u._id);
     }
@@ -41,6 +49,10 @@ router.post('/blog', requireWriter, async (req, res, next) => {
     u.blogBio = String(req.body.blogBio || '').trim().slice(0, 200);
     u.blogLogo = cleanUrl(req.body.blogLogo);
     u.blogWallpaper = cleanUrl(req.body.blogWallpaper);
+    u.contactWhatsapp = wa;
+    u.city = String(req.body.city || '').trim().slice(0, 60);
+    // só o dono pode trocar o tipo da própria conta (para testar os módulos)
+    if (u.role === 'admin' && isEnabled(req.body.blogType)) u.blogType = req.body.blogType;
     await u.save();
     res.redirect('/estudio');
   } catch (e) { next(e); }
