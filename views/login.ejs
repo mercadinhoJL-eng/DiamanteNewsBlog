@@ -1,4 +1,12 @@
 <%- include('partials/head', { tab: 'studio' }) %>
+<style>
+.pw{position:relative;display:block}
+.pw input{padding-right:54px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:1.35rem;padding:8px 10px;color:inherit;cursor:pointer}
+.form label.terms{align-items:flex-start;font-size:.88rem;line-height:1.4}
+.form label.terms input{margin-top:2px}
+.form label.terms a{color:#5eead4;text-decoration:underline}
+</style>
 <main class="wrap narrow">
   <h1>✍️ Estúdio do Redator</h1>
   <p class="muted">Crie sua conta, teste grátis e publique suas notícias no seu próprio blog.</p>
@@ -6,8 +14,13 @@
 
   <form id="f-login" method="post" action="/auth/login" class="form" <%- mode === 'register' ? 'hidden' : '' %>>
     <h2>Entrar</h2>
-    <label>E-mail<input type="email" name="email" value="<%= email %>" required autocomplete="email"></label>
-    <label>Senha<input type="password" name="password" required autocomplete="current-password"></label>
+    <label>E-mail<input type="email" name="email" value="<%= email %>" required autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label>Senha
+      <span class="pw">
+        <input type="password" name="password" required autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <button type="button" class="eye" aria-label="Mostrar ou esconder a senha">👁️</button>
+      </span>
+    </label>
     <button class="btn primary" type="submit">Entrar</button>
     <% if (supportPhone) { %>
       <a class="btn" href="<%= waLink(supportPhone, 'Olá! Esqueci minha senha do Diamante News. Meu e-mail de cadastro é: ' + email) %>" target="_blank" rel="noopener">🔑 Esqueci minha senha (WhatsApp)</a>
@@ -17,11 +30,31 @@
 
   <form id="f-register" method="post" action="/auth/register" class="form" <%- mode === 'register' ? '' : 'hidden' %>>
     <h2>Criar conta</h2>
-    <label>E-mail<input type="email" name="email" value="<%= email %>" required autocomplete="email"></label>
-    <label>Seu WhatsApp (com DDD)<input type="tel" name="whatsapp" value="<%= locals.whatsapp || '' %>" required placeholder="Ex: 71999998888" autocomplete="tel"></label>
-    <label>Senha (mínimo 6 letras)<input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
+    <label>E-mail<input type="email" name="email" value="<%= email %>" required autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label>Seu WhatsApp (com DDD)<input type="tel" name="whatsapp" value="<%= locals.whatsapp || '' %>" required placeholder="Ex: 71999998888" autocomplete="tel" inputmode="tel"></label>
+    <label>Senha (mínimo 6 letras)
+      <span class="pw">
+        <input type="password" name="password" required minlength="6" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <button type="button" class="eye" aria-label="Mostrar ou esconder a senha">👁️</button>
+      </span>
+    </label>
+    <small class="muted">Toque no 👁️ para conferir o que você digitou.</small>
+    <label class="check terms">
+      <input type="checkbox" name="terms" required>
+      <span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de Uso e a Privacidade</a>.</span>
+    </label>
     <button class="btn primary" type="submit">Criar minha conta</button>
     <p class="muted">Depois de criar, o administrador libera seu acesso. Já tem conta? <a href="#" data-show="f-login">Entrar</a></p>
   </form>
 </main>
+<script>
+document.querySelectorAll('.eye').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var i = b.parentNode.querySelector('input');
+    var show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    b.textContent = show ? '🙈' : '👁️';
+  });
+});
+</script>
 <%- include('partials/foot', { tab: 'studio' }) %>
