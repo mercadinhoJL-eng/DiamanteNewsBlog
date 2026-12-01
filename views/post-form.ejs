@@ -22,6 +22,14 @@
       <textarea name="body" rows="10" required><%= p.body || '' %></textarea>
     </label>
 
+    <div class="row wrap">
+      <button class="btn" type="button" id="aiImprove">✨ Melhorar texto</button>
+      <button class="btn" type="button" id="aiTitles">💡 Sugerir título</button>
+      <button class="btn" type="button" id="aiUndo" hidden>↩️ Desfazer</button>
+    </div>
+    <small class="muted" id="aiStatus">Assistente IA: escreva o texto e toque num botão. Sempre revise antes de publicar.</small>
+    <div id="aiTitleList" style="display:flex;flex-direction:column;gap:8px"></div>
+
     <h3>📷 Fotos</h3>
     <input type="file" id="imgFiles" accept="image/*" multiple>
     <div id="imgThumbs" class="thumbs"></div>
@@ -48,4 +56,5 @@
     <a class="btn" href="/estudio">Cancelar</a>
   </form>
 </main>
+<script src="/js/ai.js"></script>
 <%- include('partials/foot', { tab: 'studio', studioJs: true }) %>
