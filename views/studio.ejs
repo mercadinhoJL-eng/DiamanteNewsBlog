@@ -24,6 +24,9 @@ const left = user.accessUntil ? Math.ceil((user.accessUntil - Date.now()) / 8640
 
   <% if (user.role !== 'admin') { %>
     <div class="notice">Seu acesso: <%= left === null ? 'sem data limite' : left + ' dia(s) restante(s) (até ' + fmtDate(user.accessUntil) + ')' %></div>
+    <% if (supportPhone && left !== null && left <= 5) { %>
+      <a class="btn primary block" href="<%= waLink(supportPhone, 'Olá! Quero renovar meu acesso ao Diamante News (' + user.email + ').') %>" target="_blank" rel="noopener">💬 Renovar meu acesso</a>
+    <% } %>
   <% } %>
   <% if (saved && msgs[saved]) { %><div class="notice ok"><%= msgs[saved] %></div><% } %>
 
