@@ -9,15 +9,22 @@ const userSchema = new mongoose.Schema({
   status: { type: String, enum: ['pending', 'active', 'blocked'], default: 'pending' },
   // data limite do acesso (null = sem limite)
   accessUntil: { type: Date, default: null },
+  // tipo da conta: '' (ainda não escolheu / contas antigas = notícias)
+  blogType: { type: String, enum: ['', 'news', 'catalog', 'links', 'promo'], default: '' },
   blogName: { type: String, trim: true, default: '' },
   blogSlug: { type: String, unique: true, sparse: true },
   blogLogo: { type: String, default: '' },
   blogWallpaper: { type: String, default: '' },
   blogBio: { type: String, default: '' },
+  // contato público do blog (diferente do WhatsApp privado usado com o administrador)
+  contactWhatsapp: { type: String, default: '' },
+  city: { type: String, default: '' },
   adminNote: { type: String, default: '' },
-  // aceite dos Termos de Uso
+  // aceite dos Termos de Uso gerais
   termsAcceptedAt: { type: Date, default: null },
   termsVersion: { type: String, default: '' },
+  // aceite das regras de cada tipo de conta
+  typeTerms: [{ _id: false, kind: String, version: String, at: Date }],
   createdAt: { type: Date, default: Date.now }
 });
 
