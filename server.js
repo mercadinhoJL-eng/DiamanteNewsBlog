@@ -45,9 +45,13 @@ app.use(async (req, res, next) => {
   next();
 });
 
+app.get('/termos', (req, res) => res.render('termos', { title: 'Termos de Uso' }));
+
 app.use('/', require('./routes/public'));
 app.use('/auth', require('./routes/auth'));
 app.use('/estudio', require('./routes/studio'));
+app.use('/api', require('./routes/api'));
+app.use('/admin/financeiro', require('./routes/finance'));
 app.use('/admin', require('./routes/admin'));
 
 app.get('/health', (req, res) => res.send('ok'));
