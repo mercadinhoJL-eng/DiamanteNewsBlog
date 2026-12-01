@@ -1,15 +1,24 @@
 <%- include('partials/head', { tab: 'studio', studioJs: true }) %>
 <main class="wrap narrow">
   <h1>🎨 Configure seu blog</h1>
-  <p class="muted">Este nome aparece em todas as suas notícias. O site continua sendo Diamante News.</p>
+  <p class="muted">Este nome aparece em tudo que você publicar. O site continua sendo Diamante News.</p>
   <% if (error) { %><div class="notice warn"><%= error %></div><% } %>
 
   <form method="post" action="/estudio/blog" class="form">
-    <label>Nome do seu blog / canal
-      <input type="text" name="blogName" maxlength="50" required value="<%= user.blogName %>" placeholder="Ex: Notícias da Cidade">
+    <label>Nome do seu blog / negócio
+      <input type="text" name="blogName" maxlength="50" required value="<%= user.blogName %>" placeholder="Ex: Pizzaria do Zé">
     </label>
     <label>Descrição curta (opcional)
       <input type="text" name="blogBio" maxlength="200" value="<%= user.blogBio %>" placeholder="Ex: Tudo que acontece na nossa região">
+    </label>
+
+    <label>WhatsApp para contato (aparece no seu blog)
+      <input type="tel" name="contactWhatsapp" inputmode="tel" value="<%= user.contactWhatsapp || '' %>" placeholder="Ex: 71999998888">
+    </label>
+    <small class="muted">Quem abrir seu blog verá um botão para falar com você. Deixe vazio se não quiser mostrar. Você pode trocar quando quiser.</small>
+
+    <label>Cidade / bairro (opcional)
+      <input type="text" name="city" maxlength="60" value="<%= user.city || '' %>" placeholder="Ex: Salvador - BA">
     </label>
 
     <label>Logo / foto de perfil</label>
@@ -20,7 +29,17 @@
     <input type="file" accept="image/*" data-upload="blogWallpaper">
     <input type="url" id="blogWallpaper" name="blogWallpaper" value="<%= user.blogWallpaper %>" placeholder="ou cole o link da imagem">
 
-    <button class="btn primary" type="submit">Salvar blog</button>
+    <% if (user.role === 'admin') { %>
+      <label>Tipo desta conta (só o dono vê isto)
+        <select name="blogType">
+          <% blogTypes.filter(t => t.enabled).forEach(t => { %>
+            <option value="<%= t.key %>" <%= (user.blogType || 'news') === t.key ? 'selected' : '' %>><%= t.icon %> <%= t.name %></option>
+          <% }) %>
+        </select>
+      </label>
+    <% } %>
+
+    <button class="btn primary" type="submit">Salvar</button>
   </form>
 </main>
 <%- include('partials/foot', { tab: 'studio', studioJs: true }) %>
