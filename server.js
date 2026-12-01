@@ -5,6 +5,7 @@ const cookieParser = require('cookie-parser');
 const { loadUser } = require('./middleware/auth');
 const { getSettings } = require('./utils/robot');
 const { normalizePhone, waLink } = require('./utils/whatsapp');
+const { TYPES } = require('./utils/types');
 
 const app = express();
 
@@ -26,6 +27,7 @@ app.use((req, res, next) => {
     name: process.env.CLOUDINARY_CLOUD_NAME || '',
     preset: process.env.CLOUDINARY_UPLOAD_PRESET || ''
   };
+  res.locals.blogTypes = TYPES;
   next();
 });
 
@@ -46,6 +48,9 @@ app.use(async (req, res, next) => {
 });
 
 app.get('/termos', (req, res) => res.render('termos', { title: 'Termos de Uso' }));
+
+// Módulos novos (carregam antes das rotas antigas)
+app.use(require('./routes/modules'));
 
 app.use('/', require('./routes/public'));
 app.use('/auth', require('./routes/auth'));
