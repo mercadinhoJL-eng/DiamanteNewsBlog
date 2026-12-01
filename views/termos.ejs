@@ -1,0 +1,51 @@
+<%- include('partials/head', { tab: 'portal' }) %>
+<main class="wrap article">
+  <h1>📜 Termos de Uso e Privacidade</h1>
+  <p class="muted">Versão de 01/12/2026</p>
+
+  <h2>1. O que é o Diamante News</h2>
+  <p>O Diamante News é um portal de notícias onde redatores cadastrados mantêm seus próprios blogs e publicam matérias. A leitura do portal é gratuita para qualquer visitante.</p>
+
+  <h2>2. Cadastro e acesso do redator</h2>
+  <p>Para publicar é preciso criar uma conta com e-mail, WhatsApp e senha. O acesso é liberado manualmente pelo administrador, por período de teste ou por período contratado. Você é responsável por manter sua senha em segurança e por tudo o que for feito na sua conta.</p>
+
+  <h2>3. Teste grátis e pagamento</h2>
+  <p>O administrador pode liberar um período de teste gratuito. Depois dele, a continuidade do acesso depende de pagamento, nas condições combinadas diretamente com o administrador (valor, forma e prazo). Quando o prazo termina, o acesso é suspenso e as matérias deixam de aparecer no portal. Elas continuam salvas e voltam a ser exibidas se o acesso for renovado.</p>
+
+  <h2>4. Responsabilidade pelo conteúdo</h2>
+  <p>O redator é o único responsável pelo que publica (textos, fotos, vídeos e áudios), inclusive pela veracidade das informações, pelos direitos autorais e pelo direito de imagem. É proibido publicar:</p>
+  <ul>
+    <li>notícias falsas ou enganosas apresentadas como verdadeiras;</li>
+    <li>ofensas, calúnia, difamação ou injúria;</li>
+    <li>discurso de ódio ou discriminação de qualquer tipo;</li>
+    <li>conteúdo sexual explícito ou que envolva menores de idade de qualquer forma;</li>
+    <li>incentivo à violência ou a crimes;</li>
+    <li>conteúdo de terceiros sem autorização (cópia ou plágio);</li>
+    <li>golpes, spam ou propaganda enganosa;</li>
+    <li>dados pessoais de outras pessoas sem autorização.</li>
+  </ul>
+
+  <h2>5. Moderação</h2>
+  <p>O administrador pode reter, ocultar ou excluir qualquer conteúdo e bloquear ou encerrar contas que descumpram estes termos ou a lei, com ou sem aviso prévio. O site também possui filtros automáticos que podem reter matérias para revisão.</p>
+
+  <h2>6. Disponibilidade</h2>
+  <p>Fazemos o possível para manter o serviço no ar, mas ele pode ficar indisponível por manutenção ou por falhas de serviços de terceiros. Não há garantia de funcionamento ininterrupto. Recomendamos que o redator guarde uma cópia dos seus textos e arquivos.</p>
+
+  <h2>7. Privacidade e dados pessoais (LGPD)</h2>
+  <p>Coletamos apenas o necessário para o funcionamento do serviço: e-mail, WhatsApp, senha (guardada de forma criptografada), nome e imagens do blog e o conteúdo publicado. Usamos esses dados para criar e manter sua conta, liberar o acesso, falar com você sobre cadastro, renovação e suporte e controlar pagamentos. Não vendemos seus dados.</p>
+  <p>Os dados ficam em serviços de hospedagem e armazenamento de terceiros (MongoDB Atlas, Render e Cloudinary). Visitantes não precisam informar dados pessoais para ler as notícias. Você pode pedir a correção ou a exclusão da sua conta e dos seus dados pelo WhatsApp de suporte.</p>
+
+  <h2>8. Assistente de IA</h2>
+  <p>O Estúdio oferece um assistente de IA para sugerir melhorias de texto e títulos. O texto enviado ao assistente é processado por um provedor externo de IA. A IA pode errar: o redator deve sempre revisar o resultado antes de publicar e continua responsável pelo conteúdo.</p>
+
+  <h2>9. Alterações destes termos</h2>
+  <p>Estes termos podem ser atualizados. A versão em vigor é a publicada nesta página, com a data acima.</p>
+
+  <h2>10. Contato</h2>
+  <% if (supportPhone) { %>
+    <p><a class="btn primary" href="<%= waLink(supportPhone, 'Olá! Tenho uma dúvida sobre os Termos de Uso do Diamante News.') %>" target="_blank" rel="noopener">💬 Falar com o administrador no WhatsApp</a></p>
+  <% } else { %>
+    <p>Fale com o administrador do Diamante News.</p>
+  <% } %>
+</main>
+<%- include('partials/foot', { tab: 'portal' }) %>
