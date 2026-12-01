@@ -1,0 +1,73 @@
+<%- include('partials/head', { tab: 'portal' }) %>
+<main class="wrap article">
+  <h1><%= t.icon %> Regras: <%= t.name %></h1>
+  <p class="muted">Versão de 01/12/2026. Valem junto com os <a href="/termos" style="text-decoration:underline">Termos de Uso</a> gerais.</p>
+
+  <p><%= t.desc %></p>
+
+  <% if (t.key === 'news') { %>
+    <h2>O que você deve fazer</h2>
+    <ul>
+      <li>Publicar informações verdadeiras e, sempre que possível, citar a fonte.</li>
+      <li>Corrigir rapidamente qualquer erro que perceber.</li>
+      <li>Usar apenas textos, fotos, vídeos e áudios seus ou com autorização.</li>
+    </ul>
+    <h2>O que é proibido</h2>
+    <ul>
+      <li>Notícias falsas ou enganosas apresentadas como verdadeiras.</li>
+      <li>Ofensas, calúnia, difamação, injúria, discurso de ódio ou discriminação.</li>
+      <li>Conteúdo sexual explícito, ou que envolva menores de idade de qualquer forma.</li>
+      <li>Incentivo à violência, a crimes ou a golpes.</li>
+    </ul>
+  <% } else if (t.key === 'catalog') { %>
+    <h2>O que você deve fazer</h2>
+    <ul>
+      <li>Manter nome, descrição, valor e disponibilidade dos produtos corretos e atualizados.</li>
+      <li>Respeitar o Código de Defesa do Consumidor e a lei.</li>
+      <li>Usar fotos suas ou com autorização.</li>
+      <li>Se vender alimentos, cumprir as regras sanitárias do seu município.</li>
+    </ul>
+    <h2>Como funcionam as vendas</h2>
+    <p>O pedido é feito direto com você, pelo seu WhatsApp. A venda, o pagamento, a entrega, a troca e a garantia são combinados <b>entre você e o cliente</b>. O Diamante News não participa da venda, não recebe pagamentos e não responde pelas transações.</p>
+    <h2>O que é proibido</h2>
+    <ul>
+      <li>Produtos ilegais, falsificados, roubados ou de procedência duvidosa.</li>
+      <li>Armas, munições, drogas, medicamentos controlados e animais silvestres.</li>
+      <li>Conteúdo adulto.</li>
+      <li>Golpes, preços enganosos ou propaganda enganosa.</li>
+    </ul>
+  <% } else if (t.key === 'links') { %>
+    <h2>O que você deve fazer</h2>
+    <ul>
+      <li>Cadastrar somente links de grupos ou comunidades de WhatsApp que você administra ou que tem autorização para divulgar.</li>
+      <li>Manter os links funcionando. Se um link parar de funcionar, o site avisa você para corrigir.</li>
+    </ul>
+    <h2>Como funciona</h2>
+    <p>O Diamante News apenas leva o visitante até o grupo. Não controla o que é dito dentro dos grupos nem responde por eles.</p>
+    <h2>O que é proibido</h2>
+    <ul>
+      <li>Grupos de conteúdo ilegal, golpes, pirâmides financeiras ou venda de itens ilícitos.</li>
+      <li>Grupos de conteúdo adulto ou que envolvam menores de idade de qualquer forma.</li>
+      <li>Grupos de ódio, discriminação ou desinformação.</li>
+    </ul>
+  <% } else if (t.key === 'promo') { %>
+    <h2>O que você deve fazer</h2>
+    <ul>
+      <li>Publicar ofertas e avisos verdadeiros e cumprir o que anunciou.</li>
+      <li>Informar a validade da oferta quando houver.</li>
+      <li>Usar imagens suas ou com autorização.</li>
+    </ul>
+    <h2>O que é proibido</h2>
+    <ul>
+      <li>Golpes, promessas falsas de ganho fácil ou propaganda enganosa.</li>
+      <li>Produtos ou serviços ilegais.</li>
+      <li>Conteúdo adulto e spam.</li>
+    </ul>
+  <% } %>
+
+  <h2>Moderação</h2>
+  <p>O administrador pode reter, ocultar ou remover qualquer conteúdo e bloquear contas que descumpram estas regras ou a lei. Quando um conteúdo for removido, você verá um aviso no seu Estúdio. Você é o único responsável pelo que publica.</p>
+
+  <p><a class="btn" href="/estudio">Voltar ao Estúdio</a></p>
+</main>
+<%- include('partials/foot', { tab: 'portal' }) %>
