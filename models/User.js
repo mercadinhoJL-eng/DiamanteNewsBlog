@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true },
+  whatsapp: { type: String, default: '' },
   role: { type: String, enum: ['user', 'admin'], default: 'user' },
   // pending = aguardando você liberar | active = liberado | blocked = bloqueado
   status: { type: String, enum: ['pending', 'active', 'blocked'], default: 'pending' },
