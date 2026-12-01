@@ -6,7 +6,10 @@ const settingSchema = new mongoose.Schema({
   trendingThreshold: { type: Number, default: 50 },
   moderatorEnabled: { type: Boolean, default: true },
   blockedWords: [{ type: String }],
-  schedulingEnabled: { type: Boolean, default: true }
+  schedulingEnabled: { type: Boolean, default: true },
+  // WhatsApp do suporte (só números, com 55) e dados de pagamento
+  supportWhatsapp: { type: String, default: '' },
+  pixInfo: { type: String, default: '' }
 });
 
 module.exports = mongoose.model('Setting', settingSchema);
