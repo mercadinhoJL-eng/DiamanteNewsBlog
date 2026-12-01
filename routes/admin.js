@@ -1,17 +1,28 @@
 const express = require('express');
 const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const Post = require('../models/Post');
 const { requireAdmin } = require('../middleware/auth');
 const { getSettings } = require('../utils/robot');
 const { fmtDate } = require('../utils/helpers');
+const { normalizePhone } = require('../utils/whatsapp');
 
 const router = express.Router();
 router.use(requireAdmin);
 
+// Ordem da lista: pendentes, vencendo/vencidos, ativos, bloqueados
+function rank(u) {
+  if (u.status === 'pending') return 0;
+  if (u.status === 'blocked') return 3;
+  if (u.left !== null && u.left <= 5) return 1;
+  return 2;
+}
+
 router.get('/', async (req, res, next) => {
   try {
-    const [totalPosts, totalUsers, pendingUsers, pendingPosts, viewsAgg, settings, users, posts] =
+    const now = new Date();
+    const [totalPosts, totalUsers, pendingUsers, pendingPosts, viewsAgg, settings, rawUsers, posts] =
       await Promise.all([
         Post.countDocuments(),
         User.countDocuments({ role: 'user' }),
@@ -19,20 +30,34 @@ router.get('/', async (req, res, next) => {
         Post.countDocuments({ status: 'pending' }),
         Post.aggregate([{ $group: { _id: null, total: { $sum: '$views' } } }]),
         getSettings(),
-        User.find({ role: 'user' }).sort({ createdAt: -1 }),
+        User.find({ role: 'user' }).lean(),
         Post.find().sort({ createdAt: -1 }).limit(100).populate('author', 'blogName email')
       ]);
 
-    // pendentes primeiro
-    users.sort((a, b) => (b.status === 'pending') - (a.status === 'pending'));
+    const users = rawUsers.map((u) => ({
+      ...u,
+      left: u.accessUntil ? Math.ceil((new Date(u.accessUntil) - now) / 86400000) : null
+    }));
+    users.sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        (a.left === null ? 99999 : a.left) - (b.left === null ? 99999 : b.left) ||
+        new Date(b.createdAt) - new Date(a.createdAt)
+    );
+
+    const expiring = users.filter(
+      (u) => u.status === 'active' && u.left !== null && u.left <= 5
+    ).length;
 
     res.render('admin', {
       title: 'Painel Master',
       stats: {
-        totalPosts, totalUsers, pendingUsers, pendingPosts,
+        totalPosts, totalUsers, pendingUsers, pendingPosts, expiring,
         totalViews: viewsAgg[0] ? viewsAgg[0].total : 0
       },
-      settings, users, posts, fmtDate, now: new Date()
+      settings, users, posts, fmtDate, now,
+      ok: String(req.query.ok || ''),
+      erro: String(req.query.erro || '')
     });
   } catch (e) { next(e); }
 });
@@ -46,6 +71,7 @@ router.post('/usuario/:id', async (req, res, next) => {
 
     const action = req.body.action;
     const now = new Date();
+    let ok = '';
 
     if (action === 'dias') {
       const d = Math.min(Math.max(parseInt(req.body.days) || 0, 1), 3650);
@@ -61,9 +87,25 @@ router.post('/usuario/:id', async (req, res, next) => {
       u.accessUntil = null;
     } else if (action === 'nota') {
       u.adminNote = String(req.body.note || '').slice(0, 300);
+    } else if (action === 'senha') {
+      const pw = String(req.body.newPassword || '');
+      if (pw.length < 6) return res.redirect('/admin?erro=senha#redatores');
+      u.passwordHash = await bcrypt.hash(pw, 10);
+      ok = 'senha';
+    } else if (action === 'whatsapp') {
+      const raw = String(req.body.phone || '').trim();
+      const p = normalizePhone(raw);
+      if (raw && !p) return res.redirect('/admin?erro=zap#redatores');
+      u.whatsapp = p;
+      ok = 'zap';
+    } else if (action === 'excluir') {
+      await Post.deleteMany({ author: u._id });
+      await User.deleteOne({ _id: u._id });
+      return res.redirect('/admin?ok=excluido#redatores');
     }
+
     await u.save();
-    res.redirect('/admin#redatores');
+    res.redirect('/admin' + (ok ? '?ok=' + ok : '') + '#redatores');
   } catch (e) { next(e); }
 });
 
@@ -99,6 +141,21 @@ router.post('/robo', async (req, res, next) => {
       .slice(0, 200);
     await s.save();
     res.redirect('/admin#robo');
+  } catch (e) { next(e); }
+});
+
+// Configurações do site (WhatsApp de suporte e dados de pagamento)
+router.post('/config', async (req, res, next) => {
+  try {
+    const s = await getSettings();
+    const raw = String(req.body.supportWhatsapp || '').trim();
+    const p = normalizePhone(raw);
+    if (raw && !p) return res.redirect('/admin?erro=zap#config');
+    s.supportWhatsapp = p;
+    s.pixInfo = String(req.body.pixInfo || '').trim().slice(0, 300);
+    await s.save();
+    if (req.app.locals.supportCache) req.app.locals.supportCache.at = 0;
+    res.redirect('/admin?ok=config#config');
   } catch (e) { next(e); }
 });
 
