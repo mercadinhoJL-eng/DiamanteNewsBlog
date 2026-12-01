@@ -1,8 +1,17 @@
 <%- include('partials/head', { tab: 'studio' }) %>
+<%
+const mail = user ? user.email : '';
+const msgs = {
+  pending: 'Olá! Criei minha conta no Diamante News com o e-mail ' + mail + '. Pode liberar meu acesso?',
+  blocked: 'Olá! Meu acesso ao Diamante News (' + mail + ') está bloqueado. Podemos conversar?',
+  expired: 'Olá! Meu acesso ao Diamante News (' + mail + ') venceu. Quero renovar!'
+};
+const zap = supportPhone ? waLink(supportPhone, msgs[reason] || msgs.pending) : '';
+%>
 <main class="wrap center">
   <% if (reason === 'pending') { %>
     <h1>⏳ Conta criada!</h1>
-    <p>Seu cadastro foi enviado ao administrador do Diamante News. Assim que ele liberar seu acesso, você poderá criar seu blog e publicar.</p>
+    <p>Seu cadastro foi recebido. Para agilizar, avise o administrador do Diamante News pelo WhatsApp. Assim que ele liberar seu acesso, você poderá criar seu blog e publicar.</p>
   <% } else if (reason === 'blocked') { %>
     <h1>🚫 Acesso bloqueado</h1>
     <p>Seu acesso está bloqueado. Fale com o administrador do Diamante News para regularizar.</p>
@@ -10,6 +19,13 @@
     <h1>⌛ Acesso vencido</h1>
     <p>O período do seu blog terminou. Fale com o administrador para renovar. Suas matérias continuam salvas.</p>
   <% } %>
+
+  <% if (zap) { %>
+    <a class="btn primary block" href="<%= zap %>" target="_blank" rel="noopener">💬 Falar com o administrador no WhatsApp</a>
+  <% } else { %>
+    <p class="muted">Aguarde o contato do administrador.</p>
+  <% } %>
+
   <a class="btn" href="/">Ver o portal</a>
   <a class="btn" href="/auth/logout">Sair</a>
 </main>
