@@ -1,0 +1,75 @@
+<%- include('partials/head', { tab: 'admin' }) %>
+<style>
+.ac-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+.ac-tabs a{white-space:nowrap;padding:7px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:.85rem}
+.ac-tabs a.on{background:var(--pri2);color:#04210f;font-weight:700}
+.ac-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;margin:10px 0}
+.ac-top{display:flex;gap:10px}
+.ac-top img,.ac-top .ph{width:72px;height:72px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:1.8rem}
+.ac-top b{display:block}
+.ac-top small{color:var(--mut)}
+.ac-desc{white-space:pre-line;font-size:.88rem;margin:8px 0;color:var(--mut)}
+.ac-card input[type=text]{width:100%;box-sizing:border-box;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit;margin:6px 0}
+.ac-btns{display:flex;gap:6px;flex-wrap:wrap}
+.ac-btns button,.ac-btns a{padding:8px 12px;font-size:.85rem}
+.ac-lim{display:flex;gap:8px;align-items:center;margin-top:6px}
+.ac-lim input{width:90px}
+</style>
+<main class="wrap">
+  <h1>🛍️ Moderação do catálogo</h1>
+  <p class="muted">O robô só segura produtos suspeitos. Quem decide é você: aprovar, ocultar ou remover com motivo. O autor vê o aviso no Estúdio dele.</p>
+  <% if (msg === 'ok') { %><div class="notice">Feito.</div><% } %>
+  <% if (msg === 'limite') { %><div class="notice">Limite atualizado.</div><% } %>
+
+  <nav class="ac-tabs">
+    <a class="<%= s === 'pending' ? 'on' : '' %>" href="?s=pending">⏳ Em análise (<%= counts.pending %>)</a>
+    <a class="<%= s === 'published' ? 'on' : '' %>" href="?s=published">✅ No ar (<%= counts.published %>)</a>
+    <a class="<%= s === 'hidden' ? 'on' : '' %>" href="?s=hidden">🚫 Ocultos (<%= counts.hidden %>)</a>
+    <a class="<%= s === 'removed' ? 'on' : '' %>" href="?s=removed">🗑️ Removidos (<%= counts.removed %>)</a>
+    <a class="<%= s === 'all' ? 'on' : '' %>" href="?s=all">Todos (<%= counts.all %>)</a>
+  </nav>
+
+  <% if (!products.length) { %><p class="empty">Nada por aqui.</p><% } %>
+
+  <% products.forEach(p => { %>
+    <div class="ac-card">
+      <div class="ac-top">
+        <% if (p.images && p.images[0]) { %><img src="<%= thumb(p.images[0].url, 160) %>" alt=""><% } else { %><div class="ph">🛍️</div><% } %>
+        <div>
+          <b><%= p.name %></b>
+          <small><%= price(p.priceCents) %><% if (p.category) { %> · <%= p.category %><% } %></small><br>
+          <small>Status: <b><%= p.status %></b> · de <%= p.owner ? p.owner.blogName || p.owner.email : '(conta apagada)' %></small>
+          <% if (p.owner && p.owner.whatsapp) { %><br><small><a href="<%= waLink(p.owner.whatsapp, 'Olá! Sobre o seu produto "' + p.name + '" no Diamante News:') %>" target="_blank" rel="noopener" style="color:var(--pri2)">💬 Falar com o autor</a></small><% } %>
+        </div>
+      </div>
+      <% if (p.description) { %><div class="ac-desc"><%= p.description.slice(0, 300) %></div><% } %>
+      <% if (p.reason) { %><small class="muted">Motivo registrado: <%= p.reason %></small><% } %>
+      <form method="post" action="/admin/catalogo/<%= p._id %>/acao">
+        <input type="hidden" name="s" value="<%= s %>">
+        <input type="text" name="reason" maxlength="300" placeholder="Motivo (o autor vai ver) — para ocultar ou remover">
+        <div class="ac-btns">
+          <a class="btn" href="/p/<%= p._id %>" target="_blank">👁️ Ver</a>
+          <% if (p.status !== 'published') { %><button class="btn primary" name="action" value="aprovar" type="submit">✅ Aprovar</button><% } %>
+          <% if (p.status !== 'hidden') { %><button class="btn" name="action" value="ocultar" type="submit">🚫 Ocultar</button><% } %>
+          <% if (p.status !== 'removed') { %><button class="btn" name="action" value="remover" type="submit" style="border-color:#ef4444;color:#fca5a5" onclick="return confirm('Remover este produto? O autor verá o aviso com o motivo.')">🗑️ Remover</button><% } %>
+          <% if (p.status === 'removed') { %><button class="btn" name="action" value="excluir" type="submit" style="border-color:#ef4444;color:#fca5a5" onclick="return confirm('Apagar de vez? O autor deixa de ver o aviso.')">Apagar de vez</button><% } %>
+        </div>
+      </form>
+    </div>
+  <% }) %>
+
+  <h2 id="contas" style="margin-top:28px">👥 Contas de catálogo e limites</h2>
+  <p class="muted">Limite padrão: <%= defaultLimit %> produtos por conta. Use 0 para voltar ao padrão.</p>
+  <% if (!accounts.length) { %><p class="empty">Ainda não há contas de catálogo.</p><% } %>
+  <% accounts.forEach(a => { %>
+    <div class="ac-card">
+      <b><%= a.blogName || '(sem nome)' %></b> <small class="muted"><%= a.email %></small><br>
+      <small><%= nOf[String(a._id)] || 0 %> produtos · limite atual: <%= a.productLimit > 0 ? a.productLimit : defaultLimit %></small>
+      <form method="post" action="/admin/catalogo/conta/<%= a._id %>/limite" class="ac-lim">
+        <input type="number" name="limite" min="0" max="5000" value="<%= a.productLimit || 0 %>" style="padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit">
+        <button class="btn" type="submit">Salvar limite</button>
+      </form>
+    </div>
+  <% }) %>
+</main>
+<%- include('partials/foot', { tab: 'admin' }) %>
