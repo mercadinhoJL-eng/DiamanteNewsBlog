@@ -1,0 +1,73 @@
+<%- include('partials/cx-top') %>
+<style>
+.pd-main{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:16px;background:var(--card2,#1a2b4d);display:block}
+.pd-thumbs{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
+.pd-thumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:2px solid transparent;opacity:.7;cursor:pointer;flex:0 0 auto}
+.pd-thumbs img.on{border-color:#5eead4;opacity:1}
+.pd-cap{min-height:1.2em;text-align:center;color:var(--mut,#9fb0cf);font-size:.88rem;margin:2px 0 6px}
+.pd-price{font-size:1.5rem;font-weight:800;color:#5eead4;margin:4px 0}
+.pd-chip{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--card2,#1a2b4d);font-size:.8rem;color:var(--mut,#9fb0cf)}
+.pd-desc{white-space:pre-line;line-height:1.55;margin:12px 0}
+.pd-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.pd-sold{display:inline-block;background:#ef4444;color:#fff;font-weight:700;padding:5px 14px;border-radius:999px}
+.pd-prev{background:#7c2d12;color:#fff;padding:10px 14px;border-radius:12px;margin-bottom:10px;font-size:.9rem}
+</style>
+<main class="cx-wrap">
+  <% if (preview) { %><div class="pd-prev">👁️ Pré-visualização do administrador. Este produto está com status: <b><%= preview %></b> e não aparece para o público.</div><% } %>
+  <p><a href="/blog/<%= owner.blogSlug %>" style="color:inherit">← <%= owner.blogName %></a></p>
+
+  <% if (p.images && p.images.length) { %>
+    <img class="pd-main" id="big" src="<%= thumb(p.images[0].url, 900) %>" alt="<%= p.name %>">
+    <div class="pd-cap" id="cap"><%= p.images[0].caption || '' %></div>
+    <% if (p.images.length > 1) { %>
+      <div class="pd-thumbs">
+        <% p.images.forEach((im, i) => { %>
+          <img class="<%= i === 0 ? 'on' : '' %>" src="<%= thumb(im.url, 160) %>" alt="" data-full="<%= thumb(im.url, 900) %>" data-cap="<%= im.caption || '' %>">
+        <% }) %>
+      </div>
+    <% } %>
+  <% } else { %>
+    <div class="pd-main" style="display:flex;align-items:center;justify-content:center;font-size:4rem">🛍️</div>
+  <% } %>
+
+  <h1 style="margin:10px 0 2px"><%= p.name %></h1>
+  <div class="pd-price"><%= price(p.priceCents) %></div>
+  <% if (p.category) { %><span class="pd-chip"><%= p.category %></span><% } %>
+  <% if (!p.available) { %> <span class="pd-sold">Esgotado</span><% } %>
+  <% if (p.description) { %><div class="pd-desc"><%= p.description %></div><% } %>
+
+  <div class="pd-actions">
+    <% if (canOrder) { %><a class="cx-btn" href="/p/<%= p._id %>/pedir" rel="nofollow">💬 Pedir pelo WhatsApp</a><% } %>
+    <a class="cx-btn alt" href="<%= shareWa %>" target="_blank" rel="noopener">📤 Compartilhar</a>
+  </div>
+
+  <% if (others.length) { %>
+    <h2 style="margin-top:24px;font-size:1.05rem">Mais de <%= owner.blogName %></h2>
+    <div class="cx-grid">
+      <% others.forEach(o => { %>
+        <a class="cx-item" href="/p/<%= o._id %>">
+          <div class="cx-ph">
+            <% if (o.images && o.images[0]) { %><img loading="lazy" src="<%= thumb(o.images[0].url, 400) %>" alt=""><% } else { %>🛍️<% } %>
+            <% if (!o.available) { %><i class="cx-sold">Esgotado</i><% } %>
+          </div>
+          <b><%= o.name %></b>
+          <em><%= price(o.priceCents) %></em>
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+</main>
+<script>
+(function () {
+  var big = document.getElementById('big'), cap = document.getElementById('cap');
+  document.querySelectorAll('.pd-thumbs img').forEach(function (t) {
+    t.addEventListener('click', function () {
+      big.src = t.getAttribute('data-full');
+      cap.textContent = t.getAttribute('data-cap') || '';
+      document.querySelectorAll('.pd-thumbs img').forEach(function (x) { x.classList.remove('on'); });
+      t.classList.add('on');
+    });
+  });
+})();
+</script>
+<%- include('partials/cx-bottom') %>
