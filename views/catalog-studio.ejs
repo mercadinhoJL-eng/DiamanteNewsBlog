@@ -1,0 +1,92 @@
+<%- include('partials/head', { tab: 'studio' }) %>
+<style>
+.cs-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.cs-link{display:flex;gap:8px}
+.cs-link input{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit}
+.cs-row{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;margin-bottom:8px}
+.cs-row img,.cs-row .ph{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:1.6rem}
+.cs-info{flex:1;min-width:0}
+.cs-info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-info small{color:var(--mut)}
+.cs-bd{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--line);margin-right:4px}
+.cs-bd.bad{background:#7f1d1d;color:#fff}
+.cs-bd.warn{background:#854d0e;color:#fff}
+.cs-bd.ok{background:#14532d;color:#fff}
+.cs-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cs-act form{margin:0}
+.cs-act .btn,.cs-act button{padding:6px 12px;font-size:.82rem}
+.cs-reason{background:#450a0a;border:1px solid #991b1b;color:#fecaca;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:.85rem}
+.cs-search{width:100%;box-sizing:border-box;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;margin-bottom:10px}
+</style>
+<main class="wrap">
+  <h1>🛍️ <%= user.blogName %></h1>
+
+  <% if (saved === 'published') { %><div class="notice">✅ Produto salvo e já está no ar.</div><% } %>
+  <% if (saved === 'pending') { %><div class="notice warn">⏳ Produto salvo, mas está em análise pelo administrador antes de aparecer.</div><% } %>
+  <% if (saved === 'hidden' || saved === 'removed') { %><div class="notice warn">Produto salvo, mas continua indisponível ao público (veja o motivo abaixo).</div><% } %>
+  <% if (err === 'limite') { %><div class="notice warn">Você chegou ao limite de <%= limit %> produtos. Apague algum ou fale com o suporte.</div><% } %>
+  <% if (!user.contactWhatsapp) { %><div class="notice warn">⚠️ Cadastre seu WhatsApp em <a href="/estudio/blog" style="text-decoration:underline">Editar blog</a> para os clientes poderem pedir pelo botão.</div><% } %>
+
+  <div class="cs-box">
+    <b>🔗 Link do seu catálogo (divulgue este)</b>
+    <div class="cs-link" style="margin-top:8px">
+      <input type="text" id="shareUrl" readonly value="<%= shareUrl %>">
+      <button class="btn" type="button" id="copyBtn">Copiar</button>
+    </div>
+    <div class="cs-act">
+      <a class="btn" href="<%= shareWa %>" target="_blank" rel="noopener">📤 Enviar no WhatsApp</a>
+      <a class="btn" href="/blog/<%= user.blogSlug %>" target="_blank">👁️ Ver como cliente</a>
+      <a class="btn" href="/estudio/blog">⚙️ Editar blog</a>
+    </div>
+  </div>
+
+  <p><a class="btn primary" href="/estudio/catalogo/novo">➕ Novo produto</a>
+  <small class="muted">&nbsp;<%= products.length %> de <%= limit %> produtos</small></p>
+
+  <% if (products.length > 6) { %><input class="cs-search" type="search" id="ps" placeholder="🔍 Buscar nos meus produtos"><% } %>
+
+  <% if (!products.length) { %><p class="empty">Você ainda não cadastrou produtos. Toque em "Novo produto".</p><% } %>
+
+  <% products.forEach(p => { %>
+    <div class="cs-row" id="p<%= p._id %>" data-name="<%= p.name.toLowerCase() %>" style="align-items:flex-start">
+      <% if (p.images && p.images[0]) { %><img src="<%= thumb(p.images[0].url, 160) %>" alt=""><% } else { %><div class="ph">🛍️</div><% } %>
+      <div class="cs-info">
+        <b><%= p.name %></b>
+        <small><%= price(p.priceCents) %><% if (p.category) { %> · <%= p.category %><% } %></small><br>
+        <% if (p.status === 'published') { %><span class="cs-bd ok">✅ No ar</span><% } %>
+        <% if (p.status === 'pending') { %><span class="cs-bd warn">⏳ Em análise</span><% } %>
+        <% if (p.status === 'hidden') { %><span class="cs-bd bad">🚫 Ocultado pelo administrador</span><% } %>
+        <% if (p.status === 'removed') { %><span class="cs-bd bad">🗑️ Removido pelo administrador</span><% } %>
+        <% if (!p.available) { %><span class="cs-bd">Esgotado</span><% } %>
+        <small>👁️ <%= p.views || 0 %> · 💬 <%= p.clicks || 0 %></small>
+        <% if ((p.status === 'hidden' || p.status === 'removed') && p.reason) { %>
+          <div class="cs-reason">O administrador da plataforma <%= p.status === 'removed' ? 'removeu' : 'ocultou' %> este produto. Motivo: <%= p.reason %></div>
+        <% } %>
+        <div class="cs-act">
+          <a class="btn" href="/estudio/catalogo/editar/<%= p._id %>">✏️ Editar</a>
+          <form method="post" action="/estudio/catalogo/disponivel/<%= p._id %>"><button class="btn" type="submit"><%= p.available ? '🚫 Marcar esgotado' : '✅ Voltou ao estoque' %></button></form>
+          <form method="post" action="/estudio/catalogo/excluir/<%= p._id %>" onsubmit="return confirm('Apagar este produto de vez?')"><button class="btn" type="submit" style="border-color:#ef4444;color:#fca5a5">🗑️ Apagar</button></form>
+        </div>
+      </div>
+    </div>
+  <% }) %>
+</main>
+<script>
+(function () {
+  var c = document.getElementById('copyBtn'), i = document.getElementById('shareUrl');
+  if (c) c.addEventListener('click', function () {
+    i.select();
+    try { navigator.clipboard.writeText(i.value); } catch (e) { document.execCommand('copy'); }
+    c.textContent = 'Copiado ✓';
+    setTimeout(function () { c.textContent = 'Copiar'; }, 2000);
+  });
+  var s = document.getElementById('ps');
+  if (s) s.addEventListener('input', function () {
+    var t = s.value.trim().toLowerCase();
+    document.querySelectorAll('.cs-row').forEach(function (r) {
+      r.style.display = !t || r.getAttribute('data-name').indexOf(t) > -1 ? '' : 'none';
+    });
+  });
+})();
+</script>
+<%- include('partials/foot', { tab: 'studio' }) %>
