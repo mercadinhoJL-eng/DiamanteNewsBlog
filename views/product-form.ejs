@@ -1,0 +1,55 @@
+<%- include('partials/head', { tab: 'studio' }) %>
+<style>
+.pf-imgs{display:grid;gap:10px;margin:8px 0}
+.pf-img{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.pf-img img{width:72px;height:72px;object-fit:cover;border-radius:10px;flex:0 0 auto}
+.pf-img .col{flex:1;min-width:0;display:grid;gap:6px}
+.pf-img input[type=text]{width:100%;box-sizing:border-box}
+.pf-img .b{display:flex;gap:6px;flex-wrap:wrap}
+.pf-img .b button{padding:5px 10px;font-size:.8rem;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit}
+.pf-up{opacity:.7;font-size:.9rem}
+.pf-cover{display:inline-block;background:#14532d;color:#fff;font-size:.7rem;padding:2px 8px;border-radius:999px;font-weight:700}
+</style>
+<main class="wrap narrow">
+  <h1><%= p && p._id ? '✏️ Editar produto' : '➕ Novo produto' %></h1>
+  <% if (error) { %><div class="notice warn"><%= error %></div><% } %>
+  <% if (!cloud.name || !cloud.preset) { %><div class="notice warn">Envio de fotos não configurado no site (Cloudinary). Avise o administrador.</div><% } %>
+
+  <form method="post" action="/estudio/catalogo/salvar" class="form" id="pform"
+        data-cloud="<%= cloud.name %>" data-preset="<%= cloud.preset %>" data-max="<%= maxImages %>">
+    <% if (p && p._id) { %><input type="hidden" name="id" value="<%= p._id %>"><% } %>
+
+    <label>Nome do produto
+      <input type="text" name="name" maxlength="80" required value="<%= p ? p.name : '' %>" placeholder="Ex: Pizza grande de calabresa">
+    </label>
+
+    <label>Valor (deixe vazio para mostrar "Consulte")
+      <input type="text" name="price" inputmode="decimal" maxlength="14" value="<%= p ? priceInput(p.priceCents) : '' %>" placeholder="Ex: 49,90">
+    </label>
+
+    <label>Categoria (ex: Pizzas, Bebidas, Sobremesas)
+      <input type="text" name="category" maxlength="40" list="cats" value="<%= p ? p.category : '' %>" placeholder="Escreva ou escolha">
+    </label>
+    <datalist id="cats"><% categories.forEach(c => { %><option value="<%= c %>"><% }) %></datalist>
+
+    <label>Descrição (ingredientes, tamanho, detalhes)
+      <textarea name="description" rows="5" maxlength="1500" placeholder="Conte o que o cliente precisa saber"><%= p ? p.description : '' %></textarea>
+    </label>
+
+    <label class="check">
+      <input type="checkbox" name="available" <%= !p || p.available !== false ? 'checked' : '' %>>
+      <span>Disponível (desmarque se estiver esgotado)</span>
+    </label>
+
+    <label>Fotos (até <%= maxImages %>). A primeira é a capa.</label>
+    <input type="file" id="pfile" accept="image/*" multiple>
+    <div class="pf-up" id="pstat"></div>
+    <div class="pf-imgs" id="pimgs"></div>
+    <script type="application/json" id="pinit"><%- JSON.stringify(imgs).replace(/</g, '\\u003c') %></script>
+
+    <button class="btn primary" type="submit" id="psave">Salvar produto</button>
+    <a class="btn" href="/estudio">Cancelar</a>
+  </form>
+</main>
+<script src="/js/product.js"></script>
+<%- include('partials/foot', { tab: 'studio' }) %>
