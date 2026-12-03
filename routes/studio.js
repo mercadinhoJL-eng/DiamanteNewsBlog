@@ -8,6 +8,7 @@ const { getSettings, hasBlockedWord } = require('../utils/robot');
 const { parseUrls, cleanUrl, toLocalInput, fromLocalInput } = require('../utils/media');
 const { normalizePhone } = require('../utils/whatsapp');
 const { isEnabled } = require('../utils/types');
+const { UFS } = require('../utils/address');
 
 const router = express.Router();
 
@@ -24,7 +25,7 @@ router.get('/', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Configurar / editar o blog (nome, logo, papel de parede, WhatsApp, cidade)
+// Configurar / editar o blog (nome, logo, papel de parede, WhatsApp, endereço)
 router.get('/blog', requireWriter, (req, res) => {
   res.render('blog-setup', { title: SETUP_TITLE, error: null });
 });
@@ -50,7 +51,14 @@ router.post('/blog', requireWriter, async (req, res, next) => {
     u.blogLogo = cleanUrl(req.body.blogLogo);
     u.blogWallpaper = cleanUrl(req.body.blogWallpaper);
     u.contactWhatsapp = wa;
-    u.city = String(req.body.city || '').trim().slice(0, 60);
+    const b = req.body;
+    const uf = String(b.addrState || '').toUpperCase();
+    u.addrState = UFS.includes(uf) ? uf : '';
+    u.city = String(b.city || '').trim().slice(0, 60);
+    u.addrNeighborhood = String(b.addrNeighborhood || '').trim().slice(0, 60);
+    u.addrStreet = String(b.addrStreet || '').trim().slice(0, 80);
+    u.addrNumber = String(b.addrNumber || '').trim().slice(0, 20);
+    u.addrRef = String(b.addrRef || '').trim().slice(0, 120);
     // só o dono pode trocar o tipo da própria conta (para testar os módulos)
     if (u.role === 'admin' && isEnabled(req.body.blogType)) u.blogType = req.body.blogType;
     await u.save();
