@@ -52,10 +52,11 @@ router.get('/', async (req, res, next) => {
 });
 
 // Tudo que começa com /estudio/catalogo exige conta de catálogo
+const sub = express.Router();
 router.use('/catalogo', requireWriter, (req, res, next) => {
   if (!isCatalog(req.user)) return res.redirect('/estudio');
   next();
-});
+}, sub);
 
 async function formView(req, res, p, error) {
   const cats = await Product.distinct('category', { owner: req.user._id });
@@ -71,7 +72,7 @@ async function formView(req, res, p, error) {
   });
 }
 
-router.get('/novo', async (req, res, next) => {
+sub.get('/novo', async (req, res, next) => {
   try {
     const n = await Product.countDocuments({ owner: req.user._id });
     if (n >= limitOf(req.user)) return res.redirect('/estudio?erro=limite');
@@ -79,7 +80,7 @@ router.get('/novo', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.get('/editar/:id', async (req, res, next) => {
+sub.get('/editar/:id', async (req, res, next) => {
   try {
     const p = await loadOwn(req, req.params.id);
     if (!p) return res.redirect('/estudio');
@@ -87,7 +88,7 @@ router.get('/editar/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.post('/salvar', async (req, res, next) => {
+sub.post('/salvar', async (req, res, next) => {
   try {
     const u = req.user;
     const b = req.body;
@@ -155,7 +156,7 @@ router.post('/salvar', async (req, res, next) => {
 });
 
 // Esgotado / disponível com um toque
-router.post('/disponivel/:id', async (req, res, next) => {
+sub.post('/disponivel/:id', async (req, res, next) => {
   try {
     const p = await loadOwn(req, req.params.id);
     if (p) {
@@ -167,7 +168,7 @@ router.post('/disponivel/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.post('/excluir/:id', async (req, res, next) => {
+sub.post('/excluir/:id', async (req, res, next) => {
   try {
     const p = await loadOwn(req, req.params.id);
     if (p) await Product.deleteOne({ _id: p._id });
