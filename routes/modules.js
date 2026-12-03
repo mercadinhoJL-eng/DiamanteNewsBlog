@@ -3,6 +3,7 @@
 const express = require('express');
 const { getType } = require('../utils/types');
 const { thumb, price } = require('../utils/shop');
+const { UFS, addressLine, mapsLink } = require('../utils/address');
 
 const router = express.Router();
 
@@ -10,6 +11,9 @@ const router = express.Router();
 router.use((req, res, next) => {
   res.locals.thumb = thumb;
   res.locals.price = price;
+  res.locals.UFS = UFS;
+  res.locals.addressLine = addressLine;
+  res.locals.mapsLink = mapsLink;
   next();
 });
 
