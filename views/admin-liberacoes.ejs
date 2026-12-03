@@ -1,0 +1,64 @@
+<%- include('partials/head', { tab: 'admin' }) %>
+<style>
+.al-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}
+.al-card small{color:var(--mut)}
+.al-bd{display:inline-block;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--line);margin-left:6px}
+.al-bd.pending{background:#854d0e;color:#fff}
+.al-bd.active{background:#14532d;color:#fff}
+.al-bd.expired,.al-bd.blocked{background:#7f1d1d;color:#fff}
+.al-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.al-form select{padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit}
+.al-pre{white-space:pre-wrap;background:var(--card2);border-radius:10px;padding:10px;font-size:.85rem;margin-top:8px}
+.al-cfg label{display:block;margin:8px 0 4px}
+.al-cfg input,.al-cfg textarea{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit}
+</style>
+<main class="wrap">
+  <h1>📲 Liberações</h1>
+  <p class="muted">Escolha os dias, toque em "Liberar e abrir WhatsApp" e a mensagem já abre pronta na conversa da pessoa. Só falta apertar enviar.</p>
+  <% if (flash) { %><div class="notice"><%= flash %></div><% } %>
+
+  <details class="al-card">
+    <summary><b>✏️ Editar mensagem automática, valor e link</b></summary>
+    <form method="post" action="/admin/liberacoes/config" class="al-cfg">
+      <label>Valor do plano (aparece na mensagem)</label>
+      <input type="text" name="valor" maxlength="100" value="<%= cfg.valor %>" placeholder="Ex: R$ 30,00 por mês">
+      <label>Link do site que vai na mensagem (vazio = endereço do Estúdio)</label>
+      <input type="text" name="link" maxlength="200" value="<%= cfg.link %>" placeholder="https://diamantenewsblog.onrender.com/estudio">
+      <label>Dias de teste mais usados</label>
+      <input type="number" name="dias" min="1" max="365" value="<%= cfg.dias %>">
+      <label>Texto da mensagem</label>
+      <textarea name="template" rows="10" maxlength="2000"><%= cfg.template %></textarea>
+      <small class="muted">Pode usar: {nome} {prazo} {dias} {link} {valor} {suporte}. O WhatsApp de suporte vem da sua Configuração no Painel.</small>
+      <p><button class="btn primary" type="submit">Salvar mensagem</button></p>
+    </form>
+  </details>
+
+  <% if (!users.length) { %><p class="empty">Ainda não há redatores cadastrados.</p><% } %>
+
+  <% users.forEach(u => { %>
+    <div class="al-card">
+      <b><%= u.blogName || '(sem blog ainda)' %></b><span class="al-bd <%= u.state %>"><%= u.label %></span><br>
+      <small><%= u.email %> · cadastro em <%= u.created %></small><br>
+      <small>WhatsApp: <%= u.whatsapp || '—' %> · Acesso: <%= u.prazo %></small>
+
+      <% if (u.state === 'blocked') { %>
+        <p><small>Bloqueado. Desbloqueie no Painel para poder liberar.</small></p>
+      <% } else { %>
+        <form method="post" action="/admin/liberacoes/<%= u.id %>/liberar" class="al-form">
+          <select name="dias">
+            <% [7, 10, 15, 20, 30, 60, 90].forEach(d => { %>
+              <option value="<%= d %>" <%= d === Number(cfg.dias) ? 'selected' : '' %>><%= d %> dias</option>
+            <% }) %>
+            <option value="sem">Sem limite</option>
+          </select>
+          <button class="btn primary" type="submit"><%= u.state === 'pending' ? '✅ Liberar e abrir WhatsApp' : '🔁 Renovar e abrir WhatsApp' %></button>
+        </form>
+        <% if (u.wa) { %>
+          <p style="margin:10px 0 0"><a class="btn" href="<%= u.wa %>" target="_blank" rel="noopener">📲 Só reenviar a mensagem</a></p>
+          <details><summary><small>Ver mensagem</small></summary><div class="al-pre"><%= u.msg %></div></details>
+        <% } %>
+      <% } %>
+    </div>
+  <% }) %>
+</main>
+<%- include('partials/foot', { tab: 'admin' }) %>
