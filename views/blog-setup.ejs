@@ -17,8 +17,29 @@
     </label>
     <small class="muted">Quem abrir seu blog verá um botão para falar com você. Deixe vazio se não quiser mostrar. Você pode trocar quando quiser.</small>
 
-    <label>Cidade / bairro (opcional)
-      <input type="text" name="city" maxlength="60" value="<%= user.city || '' %>" placeholder="Ex: Salvador - BA">
+    <h2 style="font-size:1.05rem;margin:18px 0 4px">📍 Endereço (opcional)</h2>
+    <small class="muted">Aparece no seu blog com o botão "Como chegar". Preencha só o que quiser mostrar.</small>
+
+    <label>Estado
+      <select name="addrState">
+        <option value="">Escolha o estado</option>
+        <% UFS.forEach(uf => { %><option value="<%= uf %>" <%= user.addrState === uf ? 'selected' : '' %>><%= uf %></option><% }) %>
+      </select>
+    </label>
+    <label>Cidade
+      <input type="text" name="city" maxlength="60" value="<%= user.city || '' %>" placeholder="Ex: Muritiba">
+    </label>
+    <label>Bairro
+      <input type="text" name="addrNeighborhood" maxlength="60" value="<%= user.addrNeighborhood || '' %>" placeholder="Ex: Santana">
+    </label>
+    <label>Rua
+      <input type="text" name="addrStreet" maxlength="80" value="<%= user.addrStreet || '' %>" placeholder="Ex: Rua Reginaldo Pires dos Santos">
+    </label>
+    <label>Número da casa ou do estabelecimento
+      <input type="text" name="addrNumber" maxlength="20" value="<%= user.addrNumber || '' %>" placeholder="Ex: 125 (ou S/N)">
+    </label>
+    <label>Ponto de referência (opcional)
+      <input type="text" name="addrRef" maxlength="120" value="<%= user.addrRef || '' %>" placeholder="Ex: Em frente à padaria, portão azul">
     </label>
 
     <label>Logo / foto de perfil</label>
