@@ -2,8 +2,16 @@
 // Este arquivo é carregado ANTES das rotas antigas.
 const express = require('express');
 const { getType } = require('../utils/types');
+const { thumb, price } = require('../utils/shop');
 
 const router = express.Router();
+
+// Ajudantes disponíveis em todas as telas
+router.use((req, res, next) => {
+  res.locals.thumb = thumb;
+  res.locals.price = price;
+  next();
+});
 
 // Regras de cada tipo de conta: /termos/news, /termos/catalog ...
 router.get('/termos/:tipo', (req, res, next) => {
@@ -12,6 +20,15 @@ router.get('/termos/:tipo', (req, res, next) => {
   res.render('termos-tipo', { title: 'Regras: ' + t.name, t });
 });
 
+// Estúdio: escolha do tipo, depois o painel de cada tipo
 router.use('/estudio', require('./studioTypes'));
+router.use('/estudio', require('./catalogStudio'));
+
+// Catálogo público: /blog/:slug (só contas de catálogo) e /p/:id
+router.use(require('./catalogPublic'));
+
+// Painel do dono
+router.use('/admin/liberacoes', require('./liberacoes'));
+router.use('/admin/catalogo', require('./catalogAdmin'));
 
 module.exports = router;
