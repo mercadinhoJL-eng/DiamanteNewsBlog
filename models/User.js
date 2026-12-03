@@ -18,7 +18,13 @@ const userSchema = new mongoose.Schema({
   blogBio: { type: String, default: '' },
   // contato público do blog (diferente do WhatsApp privado usado com o administrador)
   contactWhatsapp: { type: String, default: '' },
+  // endereço do negócio (campos separados)
+  addrState: { type: String, default: '' },
   city: { type: String, default: '' },
+  addrNeighborhood: { type: String, default: '' },
+  addrStreet: { type: String, default: '' },
+  addrNumber: { type: String, default: '' },
+  addrRef: { type: String, default: '' },
   // limite de produtos do catálogo (0 = usar o padrão do site)
   productLimit: { type: Number, default: 0 },
   adminNote: { type: String, default: '' },
