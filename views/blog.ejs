@@ -6,7 +6,9 @@
     <% if (blog.blogLogo) { %><img class="logo" src="<%= blog.blogLogo %>" alt=""><% } %>
     <h1><%= blog.blogName %></h1>
     <% if (blog.blogBio) { %><p><%= blog.blogBio %></p><% } %>
-    <% if (blog.city) { %><p>📍 <%= blog.city %></p><% } %>
+    <% if (addressLine(blog)) { %><p>📍 <%= addressLine(blog) %></p><% } %>
+    <% if (blog.addrRef) { %><p>🧭 <%= blog.addrRef %></p><% } %>
+    <% if (mapsLink(blog)) { %><p><a href="<%= mapsLink(blog) %>" target="_blank" rel="noopener" style="text-decoration:underline">🗺️ Como chegar</a></p><% } %>
     <% if (blog.contactWhatsapp) { %>
       <a class="btn primary" href="<%= waLink(blog.contactWhatsapp, 'Olá! Vi o seu blog no Diamante News.') %>" target="_blank" rel="noopener">💬 Falar no WhatsApp</a>
     <% } %>
