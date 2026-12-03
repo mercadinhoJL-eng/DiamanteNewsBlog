@@ -19,6 +19,8 @@ const userSchema = new mongoose.Schema({
   // contato público do blog (diferente do WhatsApp privado usado com o administrador)
   contactWhatsapp: { type: String, default: '' },
   city: { type: String, default: '' },
+  // limite de produtos do catálogo (0 = usar o padrão do site)
+  productLimit: { type: Number, default: 0 },
   adminNote: { type: String, default: '' },
   // aceite dos Termos de Uso gerais
   termsAcceptedAt: { type: Date, default: null },
