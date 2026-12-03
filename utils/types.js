@@ -13,7 +13,7 @@ const TYPES = [
     icon: '🛍️',
     name: 'Catálogo de vendas',
     desc: 'Monte a vitrine do seu negócio: produtos com foto, descrição e valor, organizados por categoria. O cliente pede pelo seu WhatsApp. Ideal para pizzarias, restaurantes, lanchonetes e lojas.',
-    enabled: false
+    enabled: true
   },
   {
     key: 'links',
