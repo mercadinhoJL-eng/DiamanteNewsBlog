@@ -36,7 +36,7 @@ router.get('/', async (req, res, next) => {
     if (!u || !hasAccess(u) || !isCatalog(u)) return next();
     const products = await Product.find({ owner: u._id })
       .sort({ createdAt: -1 })
-      .select('name priceCents category images available status reason views clicks')
+      .select('name priceCents category images available isCombo status reason views clicks')        
       .lean();
     const shareUrl = res.locals.siteUrl + '/blog/' + u.blogSlug;
     res.render('catalog-studio', {
