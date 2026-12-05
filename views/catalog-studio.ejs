@@ -57,6 +57,7 @@
         <% if (p.status === 'pending') { %><span class="cs-bd warn">⏳ Em análise</span><% } %>
         <% if (p.status === 'hidden') { %><span class="cs-bd bad">🚫 Ocultado pelo administrador</span><% } %>
         <% if (p.status === 'removed') { %><span class="cs-bd bad">🗑️ Removido pelo administrador</span><% } %>
+        <% if (p.isCombo) { %><span class="cs-bd warn">🎁 Combo</span><% } %>
         <% if (!p.available) { %><span class="cs-bd">Esgotado</span><% } %>
         <small>👁️ <%= p.views || 0 %> · 💬 <%= p.clicks || 0 %></small>
         <% if ((p.status === 'hidden' || p.status === 'removed') && p.reason) { %>
