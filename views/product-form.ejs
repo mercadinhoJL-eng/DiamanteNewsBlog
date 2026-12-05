@@ -37,6 +37,11 @@
     </label>
 
     <label class="check">
+      <input type="checkbox" name="isCombo" <%= p && p.isCombo ? 'checked' : '' %>>
+      <span>🎁 Este produto é um combo (ex: pizza + refrigerante por um valor só). Descreva o que vem nele.</span>
+    </label>
+
+    <label class="check">
       <input type="checkbox" name="available" <%= !p || p.available !== false ? 'checked' : '' %>>
       <span>Disponível (desmarque se estiver esgotado)</span>
     </label>
