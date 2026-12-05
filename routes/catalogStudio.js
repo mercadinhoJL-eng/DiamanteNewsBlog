@@ -107,6 +107,8 @@ sub.post('/salvar', async (req, res, next) => {
     const description = String(b.description || '').trim().slice(0, 1500);
     let category = String(b.category || '').trim().slice(0, 40);
     const available = b.available === 'on';
+    const isCombo = b.isCombo === 'on';
+    if (isCombo && !category) category = 'Combos';
 
     const urls = toArr(b.imgUrl);
     const caps = toArr(b.imgCap);
