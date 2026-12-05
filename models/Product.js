@@ -9,6 +9,8 @@ const productSchema = new mongoose.Schema({
   category: { type: String, default: '', trim: true },
   images: [{ _id: false, url: String, caption: { type: String, default: '' } }],
   available: { type: Boolean, default: true },
+  // combo (ex: pizza + refrigerante por um valor único)
+  isCombo: { type: Boolean, default: false },
   // published = no ar | pending = em análise (robô segurou) | hidden = ocultado | removed = removido pelo dono do site
   status: { type: String, enum: ['published', 'pending', 'hidden', 'removed'], default: 'published' },
   // motivo informado pelo administrador (o autor vê no Estúdio)
