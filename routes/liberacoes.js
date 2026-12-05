@@ -12,6 +12,7 @@ const DAY = 86400000;
 
 const DEFAULTS = {
   dias: 7,
+  opcoes: '7, 20, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 365',
   valor: '',
   link: '',
   template:
@@ -47,6 +48,17 @@ function prazoText(u) {
   const left = daysLeft(u);
   if (left === null) return 'sem data limite';
   return left + (left === 1 ? ' dia' : ' dias') + ' (até ' + fmtDate(u.accessUntil) + ')';
+}
+
+// "7, 20, 30" -> [7, 20, 30] (de 1 a 730 dias, sem repetir)
+function parseOpcoes(txt) {
+  const seen = new Set();
+  String(txt || '').split(/[^\d]+/).forEach((x) => {
+    const n = parseInt(x, 10);
+    if (n >= 1 && n <= 730) seen.add(n);
+  });
+  const arr = Array.from(seen).sort((a, b) => a - b);
+  return arr.length ? arr : [7, 20, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 365];
 }
 
 function fill(tpl, vars) {
@@ -106,6 +118,7 @@ router.get('/', async (req, res, next) => {
     res.render('admin-liberacoes', {
       title: 'Liberações',
       cfg,
+      opcoes: parseOpcoes(cfg.opcoes),
       users,
       flash: FLASH[req.query.m] || ''
     });
@@ -120,13 +133,16 @@ router.post('/:id/liberar', async (req, res, next) => {
     if (!u || u.role === 'admin') return res.redirect('/admin/liberacoes');
     if (u.status === 'blocked') return res.redirect('/admin/liberacoes?m=blocked');
 
-    const sel = String(req.body.dias || '');
+    // dias: o que foi digitado no campo "outro" vale mais que a lista
+    const custom = parseInt(req.body.custom, 10);
+    const sel = custom >= 1 ? String(Math.min(custom, 730)) : String(req.body.dias || '');
     if (sel === 'sem') {
       u.accessUntil = null;
     } else {
-      const d = Math.min(Math.max(parseInt(sel, 10) || 0, 1), 365);
+      const d = Math.min(Math.max(parseInt(sel, 10) || 0, 1), 730);
+      // "somar" soma aos dias que ainda restam; o padrão conta a partir de hoje
       const still = u.status === 'active' && u.accessUntil && new Date(u.accessUntil) > new Date();
-      const base = still ? new Date(u.accessUntil) : new Date();
+      const base = req.body.modo === 'somar' && still ? new Date(u.accessUntil) : new Date();
       u.accessUntil = new Date(base.getTime() + d * DAY);
     }
     u.status = 'active';
@@ -144,7 +160,8 @@ router.post('/config', async (req, res, next) => {
     const b = req.body;
     const link = String(b.link || '').trim().slice(0, 200);
     await setExtra('liberacao', {
-      dias: Math.min(Math.max(parseInt(b.dias, 10) || 7, 1), 365),
+      dias: Math.min(Math.max(parseInt(b.dias, 10) || 7, 1), 730),
+      opcoes: parseOpcoes(b.opcoes).join(', '),
       valor: String(b.valor || '').trim().slice(0, 100),
       link: /^https?:\/\//i.test(link) ? link : '',
       template: String(b.template || '').trim().slice(0, 2000) || DEFAULTS.template
