@@ -24,8 +24,10 @@
       <input type="text" name="valor" maxlength="100" value="<%= cfg.valor %>" placeholder="Ex: R$ 30,00 por mês">
       <label>Link do site que vai na mensagem (vazio = endereço do Estúdio)</label>
       <input type="text" name="link" maxlength="200" value="<%= cfg.link %>" placeholder="https://diamantenewsblog.onrender.com/estudio">
-      <label>Dias de teste mais usados</label>
-      <input type="number" name="dias" min="1" max="365" value="<%= cfg.dias %>">
+      <label>Dia que já vem marcado na lista</label>
+      <input type="number" name="dias" min="1" max="730" value="<%= cfg.dias %>">
+      <label>Opções de dias (separe por vírgula, de 1 a 730)</label>
+      <input type="text" name="opcoes" maxlength="200" value="<%= cfg.opcoes %>" placeholder="7, 20, 30, 60, 90, 120">
       <label>Texto da mensagem</label>
       <textarea name="template" rows="10" maxlength="2000"><%= cfg.template %></textarea>
       <small class="muted">Pode usar: {nome} {prazo} {dias} {link} {valor} {suporte}. O WhatsApp de suporte vem da sua Configuração no Painel.</small>
@@ -46,13 +48,16 @@
       <% } else { %>
         <form method="post" action="/admin/liberacoes/<%= u.id %>/liberar" class="al-form">
           <select name="dias">
-            <% [7, 10, 15, 20, 30, 60, 90].forEach(d => { %>
+            <% opcoes.forEach(d => { %>
               <option value="<%= d %>" <%= d === Number(cfg.dias) ? 'selected' : '' %>><%= d %> dias</option>
             <% }) %>
             <option value="sem">Sem limite</option>
           </select>
-          <button class="btn primary" type="submit"><%= u.state === 'pending' ? '✅ Liberar e abrir WhatsApp' : '🔁 Renovar e abrir WhatsApp' %></button>
+          <input type="number" name="custom" min="1" max="730" placeholder="ou digite os dias" style="width:150px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit">
+          <button class="btn primary" type="submit" name="modo" value="hoje"><%= u.state === 'pending' ? '✅ Liberar e abrir WhatsApp' : '🔁 Refazer a partir de hoje' %></button>
+          <% if (u.state !== 'pending') { %><button class="btn" type="submit" name="modo" value="somar">➕ Somar aos dias que restam</button><% } %>
         </form>
+        <small class="muted">"A partir de hoje" troca o prazo atual pelo novo. "Somar" acrescenta aos dias que ainda sobram.</small>
         <% if (u.wa) { %>
           <p style="margin:10px 0 0"><a class="btn" href="<%= u.wa %>" target="_blank" rel="noopener">📲 Só reenviar a mensagem</a></p>
           <details><summary><small>Ver mensagem</small></summary><div class="al-pre"><%= u.msg %></div></details>
