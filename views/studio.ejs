@@ -1,52 +1,93 @@
-<%- include('partials/head', { tab: 'studio' }) %>
-<% if (user.blogWallpaper) { %><img class="wallpaper" src="<%= user.blogWallpaper %>" alt=""><% } %>
-<div class="wallpaper-shade"></div>
-<%
-const labels = { published: '✅ Publicada', scheduled: '⏰ Agendada', pending: '🕵️ Em revisão', hidden: '🚫 Oculta' };
-const msgs = {
-  published: '✅ Matéria publicada!',
-  scheduled: '⏰ Matéria agendada! O robô vai publicar no horário marcado.',
-  pending: '🕵️ Sua matéria foi enviada para revisão do administrador.',
-  hidden: 'Matéria salva (está oculta pelo administrador).'
-};
-const left = user.accessUntil ? Math.ceil((user.accessUntil - Date.now()) / 86400000) : null;
-%>
-<main class="wrap">
-  <section class="blogheader">
-    <% if (user.blogLogo) { %><img class="logo" src="<%= user.blogLogo %>" alt=""><% } %>
-    <h1><%= user.blogName %></h1>
-    <div class="row wrap center-row">
-      <a class="btn" href="/blog/<%= user.blogSlug %>">Ver meu blog</a>
-      <button class="btn copylink" type="button" data-url="/blog/<%= user.blogSlug %>">🔗 Copiar link</button>
-      <a class="btn" href="/estudio/blog">🎨 Editar blog</a>
-    </div>
-  </section>
+<%- include('partials/cx-top') %>
+<style>
+.pd-main{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:16px;background:var(--card2,#1a2b4d);display:block}
+.pd-thumbs{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
+.pd-thumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:2px solid transparent;opacity:.7;cursor:pointer;flex:0 0 auto}
+.pd-thumbs img.on{border-color:#5eead4;opacity:1}
+.pd-cap{min-height:1.2em;text-align:center;color:var(--mut,#9fb0cf);font-size:.88rem;margin:2px 0 6px}
+.pd-price{font-size:1.5rem;font-weight:800;color:#5eead4;margin:4px 0}
+.pd-chip{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--card2,#1a2b4d);font-size:.8rem;color:var(--mut,#9fb0cf)}
+.pd-desc{white-space:pre-line;line-height:1.55;margin:12px 0}
+.pd-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.pd-sold{display:inline-block;background:#ef4444;color:#fff;font-weight:700;padding:5px 14px;border-radius:999px}
+.pd-add{background:var(--card,#13203a);border:1px solid var(--line,#22324f);border-radius:14px;padding:12px;margin:14px 0;display:grid;gap:10px}
+.pd-qty{display:flex;align-items:center;gap:14px}
+.pd-qty button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line,#22324f);background:var(--card2,#1a2b4d);color:inherit;font-size:1.3rem;cursor:pointer}
+.pd-qty span{font-size:1.2rem;font-weight:700;min-width:24px;text-align:center}
+.pd-add input{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid var(--line,#22324f);background:var(--card2,#1a2b4d);color:inherit}
+.pd-prev{background:#7c2d12;color:#fff;padding:10px 14px;border-radius:12px;margin-bottom:10px;font-size:.9rem}
+</style>
+<main class="cx-wrap" id="cxroot" data-slug="<%= owner.blogSlug %>" data-page="product" data-orders="<%= canOrder ? '1' : '0' %>">
+  <% if (preview) { %><div class="pd-prev">👁️ Pré-visualização do administrador. Este produto está com status: <b><%= preview %></b> e não aparece para o público.</div><% } %>
+  <p><a href="/blog/<%= owner.blogSlug %>" style="color:inherit">← <%= owner.blogName %></a></p>
 
-  <% if (user.role !== 'admin') { %>
-    <div class="notice">Seu acesso: <%= left === null ? 'sem data limite' : left + ' dia(s) restante(s) (até ' + fmtDate(user.accessUntil) + ')' %></div>
-    <% if (supportPhone && left !== null && left <= 5) { %>
-      <a class="btn primary block" href="<%= waLink(supportPhone, 'Olá! Quero renovar meu acesso ao Diamante News (' + user.email + ').') %>" target="_blank" rel="noopener">💬 Renovar meu acesso</a>
-    <% } %>
-  <% } %>
-  <% if (saved && msgs[saved]) { %><div class="notice ok"><%= msgs[saved] %></div><% } %>
-
-  <a class="btn primary block" href="/estudio/novo">➕ Nova matéria</a>
-
-  <h2 class="sec">Minhas matérias</h2>
-  <% if (!posts.length) { %><p class="empty">Você ainda não publicou nada. Toque em "Nova matéria".</p><% } %>
-  <% posts.forEach(p => { %>
-    <div class="pcard">
-      <b><%= p.title %></b>
-      <small><%= labels[p.status] || p.status %> • 👁 <%= p.views %> • <%= fmtDate(p.publishAt) %></small>
-      <div class="row wrap">
-        <a class="btn" href="/n/<%= p.slug %>">Ver</a>
-        <button class="btn copylink" type="button" data-url="/n/<%= p.slug %>">🔗 Link</button>
-        <a class="btn" href="/estudio/editar/<%= p._id %>">✏️ Editar</a>
-        <form method="post" action="/estudio/excluir/<%= p._id %>" onsubmit="return confirm('Excluir esta matéria?')">
-          <button class="btn danger" type="submit">🗑️</button>
-        </form>
+  <% if (p.images && p.images.length) { %>
+    <img class="pd-main" id="big" src="<%= thumb(p.images[0].url, 900) %>" alt="<%= p.name %>">
+    <div class="pd-cap" id="cap"><%= p.images[0].caption || '' %></div>
+    <% if (p.images.length > 1) { %>
+      <div class="pd-thumbs">
+        <% p.images.forEach((im, i) => { %>
+          <img class="<%= i === 0 ? 'on' : '' %>" src="<%= thumb(im.url, 160) %>" alt="" data-full="<%= thumb(im.url, 900) %>" data-cap="<%= im.caption || '' %>">
+        <% }) %>
       </div>
+    <% } %>
+  <% } else { %>
+    <div class="pd-main" style="display:flex;align-items:center;justify-content:center;font-size:4rem">🛍️</div>
+  <% } %>
+
+  <h1 style="margin:10px 0 2px"><%= p.name %></h1>
+  <div class="pd-price"><%= price(p.priceCents) %></div>
+  <% if (p.category) { %><span class="pd-chip"><%= p.category %></span><% } %>
+  <% if (p.isCombo) { %> <span class="pd-chip" style="background:#f59e0b;color:#1c1100;font-weight:700">🎁 Combo</span><% } %>
+  <% if (!p.available) { %> <span class="pd-sold">Esgotado</span><% } %>
+  <% if (p.description) { %><div class="pd-desc"><%= p.description %></div><% } %>
+
+  <% if (canOrder) { %>
+    <div class="pd-add">
+      <div class="pd-qty">
+        <button type="button" id="qMinus">−</button><span id="qVal">1</span><button type="button" id="qPlus">+</button>
+      </div>
+      <input type="text" id="qNote" maxlength="100" placeholder="Observação (ex: sem cebola)">
+      <button type="button" class="cx-btn" id="addBtn" data-id="<%= p._id %>" data-name="<%= p.name %>" data-price="<%= p.priceCents == null ? '' : p.priceCents %>">🛒 Adicionar ao pedido</button>
     </div>
-  <% }) %>
+  <% } %>
+  <div class="pd-actions">
+    <% if (canOrder) { %><a class="cx-btn alt" href="/p/<%= p._id %>/pedir" rel="nofollow">⚡ Pedir só este</a><% } %>
+    <a class="cx-btn alt" href="<%= shareWa %>" target="_blank" rel="noopener">📤 Compartilhar</a>
+  </div>
+
+  <% if (others.length) { %>
+    <h2 style="margin-top:24px;font-size:1.05rem">Mais de <%= owner.blogName %></h2>
+    <div class="cx-grid">
+      <% others.forEach(o => { %>
+        <a class="cx-item" href="/p/<%= o._id %>">
+          <div class="cx-ph">
+            <% if (o.images && o.images[0]) { %><img loading="lazy" src="<%= thumb(o.images[0].url, 400) %>" alt=""><% } else { %>🛍️<% } %>
+            <% if (!o.available) { %><i class="cx-sold">Esgotado</i><% } else if (o.isCombo) { %><i class="cx-combo">🎁 COMBO</i><% } %>
+          </div>
+          <b><%= o.name %></b>
+          <em><%= price(o.priceCents) %></em>
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
 </main>
-<%- include('partials/foot', { tab: 'studio' }) %>
+<script>
+(function () {
+  var big = document.getElementById('big'), cap = document.getElementById('cap');
+  document.querySelectorAll('.pd-thumbs img').forEach(function (t) {
+    t.addEventListener('click', function () {
+      big.src = t.getAttribute('data-full');
+      cap.textContent = t.getAttribute('data-cap') || '';
+      document.querySelectorAll('.pd-thumbs img').forEach(function (x) { x.classList.remove('on'); });
+      t.classList.add('on');
+    });
+  });
+})();
+</script>
+<% if (canOrder) { %>
+  <a id="cartbar" class="cx-bar" href="/blog/<%= owner.blogSlug %>/pedido"><span>🛒 <span class="cb-n"></span></span><span class="cb-t"></span><span>Ver pedido ›</span></a>
+<% } %>
+<div class="cx-toast" id="toast"></div>
+<script src="/js/cart.js"></script>
+<%- include('partials/cx-bottom') %>
