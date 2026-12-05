@@ -1,5 +1,5 @@
 <%- include('partials/cx-top') %>
-<main class="cx-wrap">
+<main class="cx-wrap" id="cxroot" data-slug="<%= blog.blogSlug %>" data-page="catalog" data-orders="<%= ordersOn ? '1' : '0' %>">
   <% if (blog.blogWallpaper) { %><img class="cx-hero" src="<%= thumb(blog.blogWallpaper, 1000) %>" alt=""><% } %>
   <section class="cx-head">
     <% if (blog.blogLogo) { %><img class="cx-logo" src="<%= thumb(blog.blogLogo, 200) %>" alt=""><% } %>
@@ -19,22 +19,27 @@
     <input class="cx-search" type="search" id="q" placeholder="🔍 Buscar produto" autocomplete="off">
     <% if (groups.length > 1) { %>
       <nav class="cx-chips">
-        <% groups.forEach((g, i) => { %><a href="#c<%= i %>"><%= g.name || 'Outros' %></a><% }) %>
+        <% groups.forEach((g, i) => { %><a href="#c<%= i %>"><%= g.name === 'Combos' ? '🎁 Combos' : (g.name || 'Outros') %></a><% }) %>
       </nav>
     <% } %>
     <% groups.forEach((g, i) => { %>
       <section class="cx-sec" id="c<%= i %>">
-        <h2><%= g.name || 'Outros' %></h2>
+        <h2><%= g.name === 'Combos' ? '🎁 Combos' : (g.name || 'Outros') %></h2>
         <div class="cx-grid">
           <% g.items.forEach(p => { %>
-            <a class="cx-item" href="/p/<%= p._id %>" data-name="<%= p.name.toLowerCase() %>">
-              <div class="cx-ph">
-                <% if (p.images && p.images[0]) { %><img loading="lazy" src="<%= thumb(p.images[0].url, 400) %>" alt="<%= p.name %>"><% } else { %>🛍️<% } %>
-                <% if (!p.available) { %><i class="cx-sold">Esgotado</i><% } %>
-              </div>
-              <b><%= p.name %></b>
-              <em><%= price(p.priceCents) %></em>
-            </a>
+            <div class="cx-item" data-name="<%= p.name.toLowerCase() %>">
+              <a class="cx-link" href="/p/<%= p._id %>">
+                <div class="cx-ph">
+                  <% if (p.images && p.images[0]) { %><img loading="lazy" src="<%= thumb(p.images[0].url, 400) %>" alt="<%= p.name %>"><% } else { %>🛍️<% } %>
+                  <% if (!p.available) { %><i class="cx-sold">Esgotado</i><% } else if (p.isCombo) { %><i class="cx-combo">🎁 COMBO</i><% } %>
+                </div>
+                <b><%= p.name %></b>
+                <em><%= price(p.priceCents) %></em>
+              </a>
+              <% if (ordersOn && p.available) { %>
+                <button type="button" class="cx-add" data-id="<%= p._id %>" data-name="<%= p.name %>" data-price="<%= p.priceCents == null ? '' : p.priceCents %>">➕ Adicionar</button>
+              <% } %>
+            </div>
           <% }) %>
         </div>
       </section>
@@ -62,4 +67,9 @@
     </script>
   <% } %>
 </main>
+<% if (ordersOn) { %>
+  <a id="cartbar" class="cx-bar" href="/blog/<%= blog.blogSlug %>/pedido"><span>🛒 <span class="cb-n"></span></span><span class="cb-t"></span><span>Ver pedido ›</span></a>
+<% } %>
+<div class="cx-toast" id="toast"></div>
+<script src="/js/cart.js"></script>
 <%- include('partials/cx-bottom') %>
