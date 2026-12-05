@@ -105,7 +105,7 @@ sub.post('/salvar', async (req, res, next) => {
 
     const name = String(b.name || '').trim().slice(0, 80);
     const description = String(b.description || '').trim().slice(0, 1500);
-    const category = String(b.category || '').trim().slice(0, 40);
+    let category = String(b.category || '').trim().slice(0, 40);
     const available = b.available === 'on';
 
     const urls = toArr(b.imgUrl);
