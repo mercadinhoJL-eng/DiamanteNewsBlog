@@ -151,7 +151,7 @@ sub.post('/salvar', async (req, res, next) => {
     }
 
     if (!p) p = new Product({ owner: u._id });
-    Object.assign(p, { name, description, category, priceCents, images, available, status, updatedAt: new Date() });
+    Object.assign(p, { name, description, category, priceCents, images, available, isCombo, status, updatedAt: new Date() });
     await p.save();
     res.redirect('/estudio?salvo=' + status);
   } catch (e) { next(e); }
