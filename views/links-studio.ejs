@@ -32,6 +32,7 @@
   <% if (saved === 'pending') { %><div class="notice warn">⏳ Link salvo, mas está em análise pelo administrador antes de aparecer.</div><% } %>
   <% if (saved === 'hidden' || saved === 'removed') { %><div class="notice warn">Link salvo, mas continua indisponível ao público (veja o motivo abaixo).</div><% } %>
   <% if (err === 'limite') { %><div class="notice warn">Você chegou ao limite de <%= limit %> links. Apague algum ou fale com o suporte.</div><% } %>
+  <% if (brokenCount > 0) { %><div class="notice warn">⚠️ <%= brokenCount %> <%= brokenCount === 1 ? 'link quebrado' : 'links quebrados' %> — convite redefinido. Revise abaixo e edite com o link novo.</div><% } %>
 
   <div class="cs-box">
     <b>🔗 Link da sua lista (divulgue este)</b>
@@ -63,6 +64,7 @@
         <% if (l.description) { %><small><%= l.description %></small><br><% } %>
         <span class="cs-url"><%= l.url %></span><br>
         <% if (l.status === 'published') { %><span class="cs-bd ok">✅ No ar</span><% } %>
+        <% if (l.checkStatus === 'broken') { %><span class="cs-bd bad">⚠️ Link quebrado — convite redefinido, edite com o link novo</span><% } %>
         <% if (l.status === 'pending') { %><span class="cs-bd warn">⏳ Em análise</span><% } %>
         <% if (l.status === 'hidden') { %><span class="cs-bd bad">🚫 Ocultado pelo administrador</span><% } %>
         <% if (l.status === 'removed') { %><span class="cs-bd bad">🗑️ Removido pelo administrador</span><% } %>

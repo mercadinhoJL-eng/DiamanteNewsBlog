@@ -75,6 +75,10 @@ mongoose
   .then(() => {
     console.log('MongoDB conectado');
     app.listen(PORT, () => console.log('Diamante News na porta ' + PORT));
+    // Vigia de links quebrados: verifica 1 convite a cada 2 minutos, por
+    // debaixo do pano, mesmo sem ninguém online. O progresso fica no banco,
+    // então depois de um reinício ou deploy ele continua de onde parou.
+    require('./routes/linksStudio').startLinkWatcher();
   })
   .catch((err) => {
     console.error('Erro ao conectar no MongoDB:', err.message);
