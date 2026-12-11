@@ -20,12 +20,16 @@
     <div id="previa" style="display:<%= (l && l.image) ? '' : 'none' %>;margin-top:10px">
       <img id="previaImg" src="<%= (l && l.image) ? l.image : '' %>" alt="" style="max-width:100%;border-radius:8px">
     </div>
+    <div id="previaStat" class="muted" style="display:<%= (l && l.image) ? '' : 'none' %>;margin-top:6px;word-break:break-all"><% if (l && l.image && l.image.indexOf('res.cloudinary.com') !== -1) { %>✅ Foto no Cloudinary: <a href="<%= l.image %>" target="_blank" rel="noopener" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom"><%= l.image %></a><% } else if (l && l.image) { %>Foto da prévia do WhatsApp — vai para o Cloudinary ao salvar.<% } %></div>
     <input type="hidden" id="linkImage" name="image" value="<%= (l && l.image) ? l.image : '' %>">
 
-    <label>Foto do grupo (opcional)
-      <input type="file" id="linkFile" accept="image/*">
-    </label>
-    <small class="muted" id="fotoStat">Se a foto não vier na prévia do link, envie a foto do grupo aqui. A foto enviada por você vale mais que a da prévia.</small>
+    <div id="fotoManual" style="display:<%= (l && l.image) ? 'none' : '' %>">
+      <label>Foto do grupo (opcional)
+        <input type="file" id="linkFile" accept="image/*">
+      </label>
+      <small class="muted" id="fotoStat">Se a foto não vier na prévia do link, envie a foto do grupo aqui. A foto enviada por você vale mais que a da prévia.</small>
+    </div>
+    <p id="trocarFoto" style="display:<%= (l && l.image) ? '' : 'none' %>;margin-top:6px"><a href="#" id="trocarFotoLink">Trocar foto</a></p>
 
     <label>Título do grupo
       <input id="linkTitle" type="text" name="title" maxlength="80" required value="<%= l ? l.title : '' %>" placeholder="Ex: Ofertas da cidade">
@@ -59,6 +63,46 @@
   var fileInput = document.getElementById('linkFile');
   var fotoStat = document.getElementById('fotoStat');
   var saveBtn = document.getElementById('lsave');
+  var fotoManual = document.getElementById('fotoManual');
+  var trocarFoto = document.getElementById('trocarFoto');
+  var trocarFotoLink = document.getElementById('trocarFotoLink');
+  var previaStat = document.getElementById('previaStat');
+  // Encurta a URL só na tela (o link continua inteiro).
+  function shortUrl(u) { u = String(u || ''); return u.length > 48 ? u.slice(0, 48) + '…' : u; }
+  function cloudinaryLinkLine(el, url) {
+    el.textContent = '';
+    el.appendChild(document.createTextNode('✅ Foto no Cloudinary: '));
+    var a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = shortUrl(url);
+    a.style.cssText = 'display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom';
+    el.appendChild(a);
+  }
+  // Linha de status embaixo da foto da prévia: de onde veio a foto e o link.
+  function showPreviaStat(source, url) {
+    if (!previaStat) return;
+    if (source === 'cloudinary' && url) {
+      cloudinaryLinkLine(previaStat, url);
+      previaStat.style.display = '';
+    } else if (source === 'whatsapp' && url) {
+      previaStat.textContent = 'Foto da prévia do WhatsApp — vai para o Cloudinary ao salvar.';
+      previaStat.style.display = '';
+    } else {
+      previaStat.style.display = 'none';
+    }
+  }
+  // Com foto na tela, o campo manual some para não ficar bagunçado e fica
+  // só um "Trocar foto" pequeno; sem foto, o campo manual aparece.
+  function mostrarFoto() {
+    if (fotoManual) fotoManual.style.display = 'none';
+    if (trocarFoto) trocarFoto.style.display = '';
+  }
+  if (trocarFotoLink) trocarFotoLink.addEventListener('click', function (e) {
+    e.preventDefault();
+    if (fotoManual) fotoManual.style.display = '';
+    if (trocarFoto) trocarFoto.style.display = 'none';
+    if (fileInput) fileInput.focus();
+  });
   // A foto enviada à mão vale mais que a da prévia: depois de enviar, a
   // prévia do link não substitui mais a foto escolhida pela pessoa.
   var manualImage = false;
@@ -80,7 +124,12 @@
         if (!userTypedTitle) titleInput.value = d.name;
         if (descInput && !userTypedDesc && d.description) descInput.value = d.description;
         // A foto da prévia só vale se a pessoa não enviou uma foto à mão.
-        if (d.image && prev && prevImg && !manualImage) { prevImg.src = d.image; prev.style.display = ''; if (imgInput) imgInput.value = d.image; }
+        if (d.image && prev && prevImg && !manualImage) {
+          prevImg.src = d.image; prev.style.display = '';
+          if (imgInput) imgInput.value = d.image;
+          showPreviaStat(d.imageSource, d.image);
+          mostrarFoto();
+        }
       })
       .catch(function () { /* sem nome automático: a pessoa digita, como hoje */ });
   }
@@ -131,7 +180,9 @@
         if (imgInput) imgInput.value = j.secure_url;
         if (prevImg) prevImg.src = j.secure_url;
         if (prev) prev.style.display = '';
-        if (fotoStat) fotoStat.textContent = '✅ Foto enviada.';
+        showPreviaStat('cloudinary', j.secure_url);
+        if (fotoStat) cloudinaryLinkLine(fotoStat, j.secure_url);
+        mostrarFoto();
       })
       .catch(function () {
         if (fotoStat) fotoStat.textContent = 'Não consegui enviar a foto. Tente de novo.';

@@ -217,7 +217,18 @@ sub.get('/previa', async (req, res) => {
     const html = await r.text();
     const meta = extractInviteMeta(html);
     if (!meta.name) return res.json({ ok: false });
-    return res.json({ ok: true, name: meta.name, description: meta.description, image: meta.image });
+    // A foto da prévia já sobe para o Cloudinary aqui, na hora, para a
+    // pessoa ver o link do Cloudinary antes de salvar. Se o upload falhar,
+    // a foto continua sendo a URL do WhatsApp (fallback) e o nome volta
+    // normalmente — a prévia nunca trava por causa da foto.
+    let image = meta.image || '';
+    let imageSource = '';
+    if (image) {
+      const up = await uploadImageToCloudinary(image);
+      if (up) { image = up; imageSource = 'cloudinary'; }
+      else { imageSource = 'whatsapp'; }
+    }
+    return res.json({ ok: true, name: meta.name, description: meta.description, image, imageSource });
   } catch (e) {
     return res.json({ ok: false });
   } finally {
