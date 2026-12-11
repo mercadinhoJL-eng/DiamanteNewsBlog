@@ -10,6 +10,54 @@ const router = express.Router();
 
 const LINK_LIMIT = 500; // links por conta
 
+const LINK_CATEGORIES = [
+  'Amizade',
+  'Amor e Romance',
+  'Animais e Pets',
+  'Bazar e Desapego',
+  'Carros e Motos',
+  'Cidades',
+  'Compra e Venda',
+  'Comunidade e Bairro',
+  'Concursos',
+  'Desenhos e Animes',
+  'Divulgação',
+  'Educação',
+  'Emagrecimento e Perda de Peso',
+  'Esportes',
+  'Eventos',
+  'Fãs',
+  'Figurinhas e Stickers',
+  'Filmes e Séries',
+  'Frases e Mensagens',
+  'Futebol',
+  'Games e Jogos',
+  'Ganhar Dinheiro',
+  'Gastronomia e Delivery',
+  'Imobiliária',
+  'Investimentos e Finanças',
+  'Maternidade e Família',
+  'Memes, Engraçados e Zoeira',
+  'Moda e Beleza',
+  'Música',
+  'Namoro',
+  'Negócios & Empreendedorismo',
+  'Notícias',
+  'Ofertas e Promoções',
+  'Outros',
+  'Política',
+  'Profissões',
+  'Receitas',
+  'Redes Sociais',
+  'Religião',
+  'Saúde e Bem-Estar',
+  'Tecnologia',
+  'TV',
+  'Vagas de Empregos',
+  'Viagem e Turismo',
+  'Vídeos',
+]; // categorias fixas para escolher — sem digitar
+
 function isLinks(u) {
   return !!(u && u.blogName && typeOf(u) === 'links');
 }
@@ -60,11 +108,10 @@ router.use('/links', requireWriter, (req, res, next) => {
 }, sub);
 
 async function formView(req, res, l, error) {
-  const cats = await Link.distinct('category', { owner: req.user._id });
   res.render('link-form', {
     title: l && l._id ? 'Editar link' : 'Novo link',
     l,
-    categories: cats.filter(Boolean).sort(),
+    categories: LINK_CATEGORIES,
     error
   });
 }
@@ -101,7 +148,8 @@ sub.post('/salvar', async (req, res, next) => {
     }
 
     const title = String(b.title || '').trim().slice(0, 80);
-    const category = String(b.category || '').trim().slice(0, 40);
+    const rawCategory = String(b.category || '').trim();
+    const category = LINK_CATEGORIES.includes(rawCategory) ? rawCategory : 'Outros';
     const description = String(b.description || '').trim().slice(0, 500);
     const url = isWhatsappGroupUrl(b.url);
 

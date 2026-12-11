@@ -19,10 +19,13 @@
     </label>
     <small class="muted">Só vale link de grupo de WhatsApp: chat.whatsapp.com, wa.me ou whatsapp.com. Se o grupo mudar, edite aqui — o endereço que você divulgou continua o mesmo.</small>
 
-    <label>Categoria (ex: Ofertas, Notícias, Empregos)
-      <input type="text" name="category" maxlength="40" list="cats" value="<%= l ? l.category : '' %>" placeholder="Escreva ou escolha">
+    <label>Categoria
+      <select name="category">
+        <option value=""<%= (!l || !l.category) ? ' selected' : '' %>>Escolha a categoria</option>
+        <% categories.forEach(c => { %><option value="<%= c %>"<%= (l && l.category === c) ? ' selected' : '' %>><%= c %></option><% }) %>
+        <% if (l && l.category && !categories.includes(l.category)) { %><option value="<%= l.category %>" selected><%= l.category %> (antiga)</option><% } %>
+      </select>
     </label>
-    <datalist id="cats"><% categories.forEach(c => { %><option value="<%= c %>"><% }) %></datalist>
 
     <label>Descrição curta (opcional)
       <textarea name="description" rows="3" maxlength="500" placeholder="Ex: Grupo com ofertas e avisos da região"><%= l ? l.description : '' %></textarea>
