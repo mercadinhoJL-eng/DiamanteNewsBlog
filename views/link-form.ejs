@@ -10,14 +10,18 @@
   <form method="post" action="/estudio/links/salvar" class="form">
     <% if (l && l._id) { %><input type="hidden" name="id" value="<%= l._id %>"><% } %>
 
-    <label>Título do grupo
-      <input type="text" name="title" maxlength="80" required value="<%= l ? l.title : '' %>" placeholder="Ex: Ofertas da cidade">
-    </label>
-
     <label>Link do grupo no WhatsApp
-      <input type="url" name="url" maxlength="500" required value="<%= l ? l.url : '' %>" placeholder="Ex: https://chat.whatsapp.com/AbCdEfGhIjKlMnOp">
+      <input id="linkUrl" type="url" name="url" maxlength="500" required value="<%= l ? l.url : '' %>" placeholder="Ex: https://chat.whatsapp.com/AbCdEfGhIjKlMnOp">
     </label>
-    <small class="muted">Só vale link de grupo de WhatsApp: chat.whatsapp.com, wa.me ou whatsapp.com. Se o grupo mudar, edite aqui — o endereço que você divulgou continua o mesmo.</small>
+    <small class="muted">Cole o link e o nome do grupo aparece sozinho — se não aparecer, digite o nome abaixo. Só vale link de grupo de WhatsApp: chat.whatsapp.com, wa.me ou whatsapp.com. Se o grupo mudar, edite aqui — o endereço que você divulgou continua o mesmo.</small>
+
+    <div id="previa" style="display:none;margin-top:10px">
+      <img id="previaImg" src="" alt="" style="max-width:100%;border-radius:8px">
+    </div>
+
+    <label>Título do grupo
+      <input id="linkTitle" type="text" name="title" maxlength="80" required value="<%= l ? l.title : '' %>" placeholder="Ex: Ofertas da cidade">
+    </label>
 
     <label>Categoria
       <select name="category">
@@ -28,11 +32,43 @@
     </label>
 
     <label>Descrição curta (opcional)
-      <textarea name="description" rows="3" maxlength="500" placeholder="Ex: Grupo com ofertas e avisos da região"><%= l ? l.description : '' %></textarea>
+      <textarea id="linkDesc" name="description" rows="3" maxlength="500" placeholder="Ex: Grupo com ofertas e avisos da região"><%= l ? l.description : '' %></textarea>
     </label>
 
     <button class="btn primary" type="submit">Salvar link</button>
     <a class="btn" href="/estudio">Cancelar</a>
   </form>
 </main>
+<script>
+(function () {
+  var urlInput = document.getElementById('linkUrl');
+  var titleInput = document.getElementById('linkTitle');
+  var descInput = document.getElementById('linkDesc');
+  var prev = document.getElementById('previa');
+  var prevImg = document.getElementById('previaImg');
+  if (!urlInput || !titleInput) return;
+  // Nunca apagar o que a pessoa já escreveu: só preencher campo vazio.
+  var userTypedTitle = titleInput.value.trim().length > 0;
+  var userTypedDesc = descInput && descInput.value.trim().length > 0;
+  titleInput.addEventListener('input', function () { userTypedTitle = titleInput.value.trim().length > 0; });
+  if (descInput) descInput.addEventListener('input', function () { userTypedDesc = descInput.value.trim().length > 0; });
+  function buscar() {
+    var u = urlInput.value.trim();
+    // Só convite de grupo (chat.whatsapp.com / whatsapp.com) tem nome na prévia;
+    // wa.me é número pessoal e não tem nome de grupo.
+    if (!/^https:\/\/(chat\.whatsapp\.com|whatsapp\.com)\/\S+$/i.test(u)) return;
+    fetch('/estudio/links/previa?url=' + encodeURIComponent(u))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.ok || !d.name) return; // sem prévia: a pessoa digita o nome
+        if (!userTypedTitle) titleInput.value = d.name;
+        if (descInput && !userTypedDesc && d.description) descInput.value = d.description;
+        if (d.image && prev && prevImg) { prevImg.src = d.image; prev.style.display = ''; }
+      })
+      .catch(function () { /* sem nome automático: a pessoa digita, como hoje */ });
+  }
+  urlInput.addEventListener('paste', function () { setTimeout(buscar, 300); });
+  urlInput.addEventListener('change', buscar);
+})();
+</script>
 <%- include('partials/foot', { tab: 'studio' }) %>

@@ -70,6 +70,40 @@ function isWhatsappGroupUrl(raw) {
   return u;
 }
 
+// Só convite de grupo tem prévia com nome: wa.me é número pessoal, não tem nome de grupo.
+function isInviteUrl(raw) {
+  const u = cleanUrl(raw);
+  if (!u) return '';
+  if (!/^https:\/\/(chat\.whatsapp\.com|whatsapp\.com)\/\S+$/i.test(u)) return '';
+  return u;
+}
+
+function decodeEntities(s) {
+  return String(s || '')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&#x27;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .trim();
+}
+
+// Lê nome, descrição e foto da prévia pública do convite (og:title, og:description, og:image).
+// O próprio WhatsApp publica essa prévia na página do convite. Sem dependência nova.
+// Devolve { name, description, image } — vazios quando a página não traz a prévia.
+function extractInviteMeta(html) {
+  const out = { name: '', description: '', image: '' };
+  const head = String(html || '').slice(0, 300000); // só o começo basta e limita a resposta
+  const props = [['og:title', 'name'], ['og:description', 'description'], ['og:image', 'image']];
+  for (const [prop, key] of props) {
+    const m = head.match(new RegExp('<meta[^>]+(?:property|name)=["\']' + prop + '["\'][^>]+content=["\']([^"\']+)["\']', 'i'))
+      || head.match(new RegExp('<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']' + prop + '["\']', 'i'));
+    if (m) out[key] = decodeEntities(m[1]).slice(0, 500);
+  }
+  return out;
+}
+
 async function loadOwn(req, id) {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
   const l = await Link.findById(id);
@@ -106,6 +140,40 @@ router.use('/links', requireWriter, (req, res, next) => {
   if (!isLinks(req.user)) return res.redirect('/estudio');
   next();
 }, sub);
+
+// Prévia do convite: GET /estudio/links/previa?url=https://chat.whatsapp.com/...
+// Abre a página pública do convite e devolve nome, descrição e foto do grupo.
+// Nunca inventa um nome: se o WhatsApp bloquear a leitura, o convite estiver
+// expirado/revogado ou a página não trouxer prévia, devolve { ok: false } e o
+// nome fica para a pessoa digitar. Só busca os dois hosts de convite, https apenas.
+sub.get('/previa', async (req, res) => {
+  const u = isInviteUrl(req.query.url);
+  if (!u) return res.json({ ok: false });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const r = await fetch(u, {
+      signal: ctrl.signal,
+      redirect: 'follow',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml',
+        'Accept-Language': 'pt-BR,pt;q=0.9'
+      }
+    });
+    if (!r.ok) return res.json({ ok: false });
+    const len = Number(r.headers.get('content-length') || 0);
+    if (len && len > 1000000) return res.json({ ok: false });
+    const html = await r.text();
+    const meta = extractInviteMeta(html);
+    if (!meta.name) return res.json({ ok: false });
+    return res.json({ ok: true, name: meta.name, description: meta.description, image: meta.image });
+  } catch (e) {
+    return res.json({ ok: false });
+  } finally {
+    clearTimeout(timer);
+  }
+});
 
 async function formView(req, res, l, error) {
   res.render('link-form', {
@@ -187,5 +255,8 @@ sub.post('/excluir/:id', async (req, res, next) => {
     res.redirect('/estudio');
   } catch (e) { next(e); }
 });
+
+// Exportado só para teste local da extração da prévia (não é rota).
+router.extractInviteMeta = extractInviteMeta;
 
 module.exports = router;
