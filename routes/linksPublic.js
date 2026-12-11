@@ -22,7 +22,9 @@ router.get('/links/:slug', async (req, res, next) => {
     const owner = await linksOwner(req.params.slug);
     if (!owner) return next();
 
-    const links = await Link.find({ owner: owner._id, status: 'published' })
+    // Links quebrados (convite redefinido, segundo o vigia) não aparecem
+    // para o visitante — só o dono vê, no Estúdio, para corrigir.
+    const links = await Link.find({ owner: owner._id, status: 'published', checkStatus: { $ne: 'broken' } })
       .sort({ createdAt: -1 })
       .select('title url category description image clicks')
       .lean();
@@ -62,7 +64,7 @@ router.get('/r/:id', async (req, res, next) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) return next();
     const l = await Link.findById(req.params.id).lean();
-    if (!l || l.status !== 'published') return next();
+    if (!l || l.status !== 'published' || l.checkStatus === 'broken') return next();
     const owner = await User.findById(l.owner);
     if (!owner || typeOf(owner) !== 'links' || !hasAccess(owner)) return next();
     Link.updateOne({ _id: l._id }, { $inc: { clicks: 1 } }).catch(() => {});

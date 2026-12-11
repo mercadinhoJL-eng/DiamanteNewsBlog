@@ -154,6 +154,118 @@ async function uploadImageToCloudinary(imageUrl) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Vigia de links quebrados — verifica os convites por debaixo do pano, 1 link
+// a cada 2 minutos, sem ninguém precisar estar online.
+// Critério (o mesmo da prévia): o WhatsApp publica o nome do grupo (og:title)
+// na página do convite válido. Convite redefinido/revogado/expirado mostra
+// "invite link is invalid" e não traz o nome do grupo.
+// REGRA DE OURO contra falso positivo: falha de rede, timeout, bloqueio/429
+// do WhatsApp ou qualquer erro de leitura NÃO é link quebrado — volta
+// 'unknown' e o link fica como "não verificado". Só 'invalid' (página lida
+// com sucesso, sem o nome do grupo) conta como falha, e só 2 falhas seguidas
+// marcam o link como quebrado.
+// ---------------------------------------------------------------------------
+const WATCH_INTERVAL_MS = 2 * 60 * 1000; // 1 link a cada 2 minutos
+const WATCH_PAUSE_MS = 30 * 60 * 1000; // pausa de 30 min se o WhatsApp bloquear
+let watchTimer = null;
+let watchChecking = false;
+let watchPausedUntil = 0;
+
+// Lê a página do convite e classifica: { result: 'ok'|'invalid'|'unknown', blocked: bool }
+// 'ok' = convite válido (og:title presente) | 'invalid' = página lida, sem nome
+// do grupo (convite inválido) | 'unknown' = não deu para ler (rede, timeout,
+// bloqueio/429, erro do servidor) — nunca é link quebrado.
+async function fetchInviteCheck(url) {
+  const u = isInviteUrl(url);
+  if (!u) return { result: 'unknown', blocked: false };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const r = await fetch(u, {
+      signal: ctrl.signal,
+      redirect: 'follow',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml',
+        'Accept-Language': 'pt-BR,pt;q=0.9'
+      }
+    });
+    if (r.status === 429 || r.status === 403) return { result: 'unknown', blocked: true };
+    if (!r.ok) return { result: 'unknown', blocked: false };
+    const len = Number(r.headers.get('content-length') || 0);
+    if (len && len > 1000000) return { result: 'unknown', blocked: false };
+    const html = await r.text();
+    const meta = extractInviteMeta(html);
+    return { result: meta.name ? 'ok' : 'invalid', blocked: false };
+  } catch (e) {
+    return { result: 'unknown', blocked: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Verifica o próximo link da fila: o publicado há mais tempo sem verificação
+// (links quebrados entram na fila também, para se recuperar se o convite
+// voltar a valer). Links wa.me não têm convite para verificar: só atualiza
+// a data da verificação, sem mudar nada, para não travar a fila neles.
+async function checkNextLink() {
+  if (watchChecking) return { skipped: 'busy' };
+  if (Date.now() < watchPausedUntil) return { skipped: 'paused' };
+  watchChecking = true;
+  try {
+    const l = await Link.findOne({ status: 'published' })
+      .sort({ lastCheckedAt: 1, createdAt: 1 })
+      .lean();
+    if (!l) return { skipped: 'none' };
+    if (!isInviteUrl(l.url)) {
+      await Link.updateOne({ _id: l._id }, { $set: { lastCheckedAt: new Date() } });
+      return { skipped: 'wa-me', id: String(l._id) };
+    }
+    const check = await fetchInviteCheck(l.url);
+    if (check.blocked) {
+      watchPausedUntil = Date.now() + WATCH_PAUSE_MS;
+      console.log('Vigia de links: WhatsApp bloqueou a leitura, pausa de 30 minutos.');
+      return { blocked: true, id: String(l._id) };
+    }
+    const now = new Date();
+    if (check.result === 'ok') {
+      await Link.updateOne({ _id: l._id }, { $set: { checkStatus: 'ok', checkFailures: 0, lastCheckedAt: now } });
+      return { result: 'ok', id: String(l._id) };
+    }
+    if (check.result === 'invalid') {
+      const failures = (l.checkFailures || 0) + 1;
+      const broken = failures >= 2;
+      await Link.updateOne({ _id: l._id }, { $set: { checkFailures: failures, lastCheckedAt: now, checkStatus: broken ? 'broken' : l.checkStatus } });
+      if (broken && l.checkStatus !== 'broken') console.log('Vigia de links: link quebrado — ' + l.title + ' (' + String(l._id) + ')');
+      return { result: 'invalid', failures, broken, id: String(l._id) };
+    }
+    // 'unknown': não deu para ler — não é quebrado, zera a sequência de
+    // falhas e tenta de novo no próximo giro.
+    await Link.updateOne({ _id: l._id }, { $set: { checkFailures: 0, lastCheckedAt: now } });
+    return { result: 'unknown', id: String(l._id) };
+  } catch (e) {
+    console.error('Vigia de links: erro ao verificar:', e && e.message);
+    return { result: 'error' };
+  } finally {
+    watchChecking = false;
+  }
+}
+
+// Liga o temporizador do vigia (chamado em server.js depois de conectar no
+// banco). O progresso fica no banco (lastCheckedAt de cada link), então se o
+// Render reiniciar ou fizer deploy, o vigia continua de onde parou.
+function startLinkWatcher() {
+  if (watchTimer) return;
+  if (process.env.DISABLE_LINK_WATCHER === '1') {
+    console.log('Vigia de links desligado (DISABLE_LINK_WATCHER=1).');
+    return;
+  }
+  console.log('Vigia de links iniciado: 1 link a cada 2 minutos.');
+  setTimeout(() => { checkNextLink().catch(() => {}); }, 10000);
+  watchTimer = setInterval(() => { checkNextLink().catch(() => {}); }, WATCH_INTERVAL_MS);
+}
+
 async function loadOwn(req, id) {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
   const l = await Link.findById(id);
@@ -169,13 +281,14 @@ router.get('/', async (req, res, next) => {
     if (!u || !hasAccess(u) || !isLinks(u)) return next();
     const links = await Link.find({ owner: u._id })
       .sort({ createdAt: -1 })
-      .select('title url category description image status reason clicks createdAt')
+      .select('title url category description image status reason clicks createdAt checkStatus lastCheckedAt')
       .lean();
     const shareUrl = res.locals.siteUrl + '/links/' + u.blogSlug;
     res.render('links-studio', {
       title: 'Meus Links',
       links,
       limit: LINK_LIMIT,
+      brokenCount: links.filter((x) => x.checkStatus === 'broken').length,
       shareUrl,
       shareWa: 'https://wa.me/?text=' + encodeURIComponent('Confira meus grupos no Diamante News: ' + shareUrl),
       saved: req.query.salvo || '',
@@ -317,7 +430,11 @@ sub.post('/salvar', async (req, res, next) => {
     }
 
     if (!l) l = new Link({ owner: u._id });
-    Object.assign(l, { title, url, category, description, image, status, updatedAt: new Date() });
+    // Trocou o link do grupo: o vigia precisa conferir o link novo do zero.
+    const checkReset = (l && l.url && l.url !== url)
+      ? { checkStatus: 'unchecked', checkFailures: 0, lastCheckedAt: null }
+      : {};
+    Object.assign(l, { title, url, category, description, image, status, updatedAt: new Date() }, checkReset);
     await l.save();
     res.redirect('/estudio?salvo=' + status);
   } catch (e) { next(e); }
@@ -335,5 +452,9 @@ sub.post('/excluir/:id', async (req, res, next) => {
 router.extractInviteMeta = extractInviteMeta;
 // Exportado só para teste local do envio da foto ao Cloudinary (não é rota).
 router.uploadImageToCloudinary = uploadImageToCloudinary;
+// Vigia de links quebrados (não é rota): server.js liga o temporizador.
+router.fetchInviteCheck = fetchInviteCheck;
+router.checkNextLink = checkNextLink;
+router.startLinkWatcher = startLinkWatcher;
 
 module.exports = router;

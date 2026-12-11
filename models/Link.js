@@ -14,6 +14,13 @@ const linkSchema = new mongoose.Schema({
   // link do WhatsApp, que pode parar de funcionar). Vazio = sem foto.
   image: { type: String, default: '', trim: true },
   clicks: { type: Number, default: 0 },
+  // Vigia de links quebrados: verifica o convite de tempos em tempos.
+  // ok = convite válido na última verificação | broken = convite inválido
+  // em 2 verificações seguidas (redefinido/revogado) | unchecked = ainda
+  // não verificado ou a última leitura falhou (rede/bloqueio do WhatsApp).
+  checkStatus: { type: String, enum: ['ok', 'broken', 'unchecked'], default: 'unchecked' },
+  lastCheckedAt: { type: Date, default: null },
+  checkFailures: { type: Number, default: 0 },
   // published = no ar | pending = em análise (robô segurou) | hidden = ocultado | removed = removido pelo dono do site
   status: { type: String, enum: ['published', 'pending', 'hidden', 'removed'], default: 'published' },
   // motivo informado pelo administrador (o autor vê no Estúdio)
@@ -25,5 +32,7 @@ const linkSchema = new mongoose.Schema({
 
 linkSchema.index({ owner: 1, status: 1 });
 linkSchema.index({ status: 1, createdAt: -1 });
+// Vigia: busca o link publicado há mais tempo sem verificação.
+linkSchema.index({ status: 1, lastCheckedAt: 1 });
 
 module.exports = mongoose.model('Link', linkSchema);
