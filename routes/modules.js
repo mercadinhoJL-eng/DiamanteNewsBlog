@@ -27,9 +27,13 @@ router.get('/termos/:tipo', (req, res, next) => {
 // Estúdio: escolha do tipo, depois o painel de cada tipo
 router.use('/estudio', require('./studioTypes'));
 router.use('/estudio', require('./catalogStudio'));
+router.use('/estudio', require('./linksStudio'));
 
 // Catálogo público: /blog/:slug (só contas de catálogo) e /p/:id
 router.use(require('./catalogPublic'));
+
+// Lista pública de links: /links/:slug e saída /r/:id
+router.use(require('./linksPublic'));
 
 // Painel do dono
 router.use('/admin/liberacoes', require('./liberacoes'));

@@ -1,0 +1,35 @@
+<%- include('partials/head', { tab: 'studio' }) %>
+<main class="wrap narrow">
+  <h1><%= l && l._id ? '✏️ Editar link' : '➕ Novo link' %></h1>
+  <% if (user.role === 'admin') { %>
+    <p><a class="btn" href="/admin#vip">← Voltar ao Painel Master</a></p>
+    <div class="notice">⭐ Você está testando como VIP — tipo atual: <b><%= user.blogType %></b></div>
+  <% } %>
+  <% if (error) { %><div class="notice warn"><%= error %></div><% } %>
+
+  <form method="post" action="/estudio/links/salvar" class="form">
+    <% if (l && l._id) { %><input type="hidden" name="id" value="<%= l._id %>"><% } %>
+
+    <label>Título do grupo
+      <input type="text" name="title" maxlength="80" required value="<%= l ? l.title : '' %>" placeholder="Ex: Ofertas da cidade">
+    </label>
+
+    <label>Link do grupo no WhatsApp
+      <input type="url" name="url" maxlength="500" required value="<%= l ? l.url : '' %>" placeholder="Ex: https://chat.whatsapp.com/AbCdEfGhIjKlMnOp">
+    </label>
+    <small class="muted">Só vale link de grupo de WhatsApp: chat.whatsapp.com, wa.me ou whatsapp.com. Se o grupo mudar, edite aqui — o endereço que você divulgou continua o mesmo.</small>
+
+    <label>Categoria (ex: Ofertas, Notícias, Empregos)
+      <input type="text" name="category" maxlength="40" list="cats" value="<%= l ? l.category : '' %>" placeholder="Escreva ou escolha">
+    </label>
+    <datalist id="cats"><% categories.forEach(c => { %><option value="<%= c %>"><% }) %></datalist>
+
+    <label>Descrição curta (opcional)
+      <textarea name="description" rows="3" maxlength="500" placeholder="Ex: Grupo com ofertas e avisos da região"><%= l ? l.description : '' %></textarea>
+    </label>
+
+    <button class="btn primary" type="submit">Salvar link</button>
+    <a class="btn" href="/estudio">Cancelar</a>
+  </form>
+</main>
+<%- include('partials/foot', { tab: 'studio' }) %>

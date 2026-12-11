@@ -1,0 +1,66 @@
+<%- include('partials/cx-top') %>
+<main class="cx-wrap" id="cxroot" data-slug="<%= blog.blogSlug %>" data-page="links">
+  <% if (blog.blogWallpaper) { %><img class="cx-hero" src="<%= thumb(blog.blogWallpaper, 1000) %>" alt=""><% } %>
+  <section class="cx-head">
+    <% if (blog.blogLogo) { %><img class="cx-logo" src="<%= thumb(blog.blogLogo, 200) %>" alt=""><% } %>
+    <h1><%= blog.blogName %></h1>
+    <% if (blog.blogBio) { %><p><%= blog.blogBio %></p><% } %>
+    <% if (addressLine(blog)) { %><p>📍 <%= addressLine(blog) %></p><% } %>
+    <% if (blog.addrRef) { %><p>🧭 <%= blog.addrRef %></p><% } %>
+    <% if (mapsLink(blog)) { %><p><a href="<%= mapsLink(blog) %>" target="_blank" rel="noopener" style="text-decoration:underline">🗺️ Como chegar</a></p><% } %>
+    <% if (blog.contactWhatsapp) { %>
+      <p style="margin-top:10px"><a class="cx-btn" href="<%= waLink(blog.contactWhatsapp, 'Olá! Vi a sua lista de grupos no Diamante News.') %>" target="_blank" rel="noopener">💬 Falar no WhatsApp</a></p>
+    <% } %>
+  </section>
+
+  <% if (!total) { %>
+    <p class="cx-empty">Esta lista ainda não tem grupos.</p>
+  <% } else { %>
+    <input class="cx-search" type="search" id="q" placeholder="🔍 Buscar grupo" autocomplete="off">
+    <% if (groups.length > 1) { %>
+      <nav class="cx-chips">
+        <% groups.forEach((g, i) => { %><a href="#c<%= i %>"><%= g.name || 'Outros' %></a><% }) %>
+      </nav>
+    <% } %>
+    <% groups.forEach((g, i) => { %>
+      <section class="cx-sec" id="c<%= i %>">
+        <h2><%= g.name || 'Outros' %></h2>
+        <div class="cx-grid">
+          <% g.items.forEach(l => { %>
+            <div class="cx-item" data-name="<%= l.title.toLowerCase() %>">
+              <a class="cx-link" href="/r/<%= l._id %>">
+                <div class="cx-ph">🔗</div>
+                <b><%= l.title %></b>
+                <% if (l.description) { %><em><%= l.description %></em><% } %>
+                <small>💬 <%= l.clicks || 0 %> cliques</small>
+              </a>
+              <a class="cx-btn" href="/r/<%= l._id %>" style="display:block;text-align:center;margin-top:8px">Entrar no grupo ›</a>
+            </div>
+          <% }) %>
+        </div>
+      </section>
+    <% }) %>
+    <p class="cx-empty" id="none" style="display:none">Nenhum grupo encontrado.</p>
+    <script>
+    (function () {
+      var q = document.getElementById('q');
+      if (!q) return;
+      q.addEventListener('input', function () {
+        var t = q.value.trim().toLowerCase(), any = false;
+        document.querySelectorAll('.cx-sec').forEach(function (sec) {
+          var seen = 0;
+          sec.querySelectorAll('.cx-item').forEach(function (it) {
+            var ok = !t || it.getAttribute('data-name').indexOf(t) > -1;
+            it.style.display = ok ? '' : 'none';
+            if (ok) seen++;
+          });
+          sec.style.display = seen ? '' : 'none';
+          if (seen) any = true;
+        });
+        document.getElementById('none').style.display = any ? 'none' : '';
+      });
+    })();
+    </script>
+  <% } %>
+</main>
+<%- include('partials/cx-bottom') %>

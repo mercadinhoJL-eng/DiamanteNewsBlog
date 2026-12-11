@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const Post = require('../models/Post');
+const Link = require('../models/Link');
 const { requireAdmin } = require('../middleware/auth');
 const { getSettings } = require('../utils/robot');
 const { fmtDate, uniqueSlug } = require('../utils/helpers');
@@ -23,7 +24,7 @@ function rank(u) {
 router.get('/', async (req, res, next) => {
   try {
     const now = new Date();
-    const [totalPosts, totalUsers, pendingUsers, pendingPosts, viewsAgg, settings, rawUsers, posts] =
+    const [totalPosts, totalUsers, pendingUsers, pendingPosts, viewsAgg, settings, rawUsers, posts, links] =
       await Promise.all([
         Post.countDocuments(),
         User.countDocuments({ role: 'user' }),
@@ -32,7 +33,8 @@ router.get('/', async (req, res, next) => {
         Post.aggregate([{ $group: { _id: null, total: { $sum: '$views' } } }]),
         getSettings(),
         User.find({ role: 'user' }).lean(),
-        Post.find().sort({ createdAt: -1 }).limit(100).populate('author', 'blogName email')
+        Post.find().sort({ createdAt: -1 }).limit(100).populate('author', 'blogName email'),
+        Link.find().sort({ createdAt: -1 }).limit(100).populate('owner', 'blogName email')
       ]);
 
     const users = rawUsers.map((u) => ({
@@ -56,7 +58,7 @@ router.get('/', async (req, res, next) => {
         totalPosts, totalUsers, pendingUsers, pendingPosts, expiring,
         totalViews: viewsAgg[0] ? viewsAgg[0].total : 0
       },
-      settings, users, posts, fmtDate, now,
+      settings, users, posts, links, fmtDate, now,
       ok: String(req.query.ok || ''),
       erro: String(req.query.erro || '')
     });
@@ -147,6 +149,26 @@ router.post('/materia/:id', async (req, res, next) => {
     else if (action === 'excluir') await Post.deleteOne({ _id: id });
 
     res.redirect('/admin#materias');
+  } catch (e) { next(e); }
+});
+
+// Controle dos links
+router.post('/link/:id', async (req, res, next) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/admin#links');
+    const id = req.params.id;
+    const action = req.body.action;
+    const reason = String(req.body.reason || '').trim().slice(0, 300);
+
+    if (action === 'aprovar') {
+      await Link.updateOne({ _id: id }, { status: 'published', reason: '', moderatedAt: new Date() });
+    } else if (action === 'ocultar') {
+      await Link.updateOne({ _id: id }, { status: 'hidden', reason: reason || 'Ocultado pelo administrador da plataforma.', moderatedAt: new Date() });
+    } else if (action === 'excluir') {
+      await Link.deleteOne({ _id: id });
+    }
+
+    res.redirect('/admin#links');
   } catch (e) { next(e); }
 });
 

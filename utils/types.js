@@ -20,7 +20,7 @@ const TYPES = [
     icon: '🔗',
     name: 'Links de grupos de WhatsApp',
     desc: 'Cadastre os links dos seus grupos por categoria e compartilhe sua lista. Se um link mudar, você troca aqui e o link que você divulgou continua funcionando.',
-    enabled: false
+    enabled: true
   },
   {
     key: 'promo',

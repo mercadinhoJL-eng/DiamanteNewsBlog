@@ -17,6 +17,7 @@ const errMsg = {
     <a href="#redatores">Redatores</a>
     <a href="#vip">⭐ VIP</a>
     <a href="#materias">Matérias</a>
+    <a href="#links">🔗 Links</a>
     <a href="#robo">Robô</a>
     <a href="#config">⚙️ Config</a>
     <a href="/admin/financeiro">💰 Financeiro</a>
@@ -33,7 +34,7 @@ const errMsg = {
     <form method="post" action="/admin/testar/links"><button class="btn">🔗 Testar links</button></form>
     <form method="post" action="/admin/testar/promo"><button class="btn">📣 Testar divulgação</button></form>
   </div>
-  <p class="muted">Links e divulgação ainda não têm módulo de publicação — ao escolher, você vai para o Estúdio e vê o tipo selecionado. O módulo deles é o próximo passo.</p>
+  <p class="muted">Links já tem módulo de publicação — ao escolher, você vai para o Estúdio e cadastra os grupos. Divulgação ainda não tem módulo: ao escolher, você só salva o tipo na conta, para teste.</p>
 
   <% if (ok && okMsg[ok]) { %><div class="notice ok"><%= okMsg[ok] %></div><% } %>
   <% if (erro && errMsg[erro]) { %><div class="notice warn"><%= errMsg[erro] %></div><% } %>
@@ -147,6 +148,24 @@ const errMsg = {
         <% if (p.status !== 'published') { %><button class="btn" name="action" value="aprovar">✅ Aprovar</button><% } %>
         <% if (p.status !== 'hidden') { %><button class="btn" name="action" value="ocultar">Ocultar</button><% } %>
         <button class="btn danger" name="action" value="excluir" onclick="return confirm('Excluir definitivamente esta matéria?')">Excluir</button>
+      </div>
+    </form>
+  <% }) %>
+
+  <h2 id="links" class="sec">🔗 Links (últimos 100)</h2>
+  <% if (!links.length) { %><p class="empty">Nenhum link cadastrado ainda.</p><% } %>
+  <% links.forEach(l => { %>
+    <form class="pcard" method="post" action="/admin/link/<%= l._id %>">
+      <b><%= l.title %></b>
+      <small><%= l.owner ? (l.owner.blogName || l.owner.email) : '—' %> • <%= l.status %> • 💬 <%= l.clicks || 0 %> • <%= fmtDate(l.createdAt) %></small>
+      <small><%= l.category || 'Sem categoria' %> • <%= l.url %></small>
+      <% if (l.reason) { %><small>Motivo: <%= l.reason %></small><% } %>
+      <div class="row wrap">
+        <a class="btn" href="/r/<%= l._id %>" target="_blank" rel="noopener">Ver</a>
+        <% if (l.status !== 'published') { %><button class="btn" name="action" value="aprovar">✅ Aprovar</button><% } %>
+        <% if (l.status !== 'hidden') { %><button class="btn" name="action" value="ocultar">Ocultar</button><% } %>
+        <input type="text" name="reason" maxlength="300" placeholder="Motivo ao ocultar (opcional)">
+        <button class="btn danger" name="action" value="excluir" onclick="return confirm('Excluir definitivamente este link?')">Excluir</button>
       </div>
     </form>
   <% }) %>
