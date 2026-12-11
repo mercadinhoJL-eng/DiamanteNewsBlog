@@ -1,0 +1,73 @@
+const express = require('express');
+const mongoose = require('mongoose');
+const User = require('../models/User');
+const Link = require('../models/Link');
+const { hasAccess } = require('../middleware/auth');
+const { typeOf } = require('../utils/types');
+const { waLink } = require('../utils/whatsapp');
+const { thumb } = require('../utils/shop');
+
+const router = express.Router();
+
+// Dono da lista de links (conta de links, com acesso liberado)
+async function linksOwner(slug) {
+  const owner = await User.findOne({ blogSlug: slug });
+  if (!owner || typeOf(owner) !== 'links' || !hasAccess(owner)) return null;
+  return owner;
+}
+
+// Página pública da pessoa: /links/:slug
+router.get('/links/:slug', async (req, res, next) => {
+  try {
+    const owner = await linksOwner(req.params.slug);
+    if (!owner) return next();
+
+    const links = await Link.find({ owner: owner._id, status: 'published' })
+      .sort({ createdAt: -1 })
+      .select('title url category description clicks')
+      .lean();
+
+    const map = new Map();
+    links.forEach((l) => {
+      const k = l.category || '';
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(l);
+    });
+    const groups = Array.from(map.entries())
+      .map(([name, items]) => ({ name, items }))
+      .sort((a, b) => {
+        if (!a.name) return 1;
+        if (!b.name) return -1;
+        return a.name.localeCompare(b.name, 'pt-BR');
+      });
+
+    const base = res.locals.siteUrl;
+    res.render('links-public', {
+      title: owner.blogName,
+      blog: owner,
+      groups,
+      total: links.length,
+      ogTitle: owner.blogName + ' • Links',
+      ogDesc: owner.blogBio || 'Veja os grupos de WhatsApp.',
+      ogImage: owner.blogLogo ? thumb(owner.blogLogo, 800) : base + '/icons/icon-512.png',
+      ogUrl: base + '/links/' + owner.blogSlug
+    });
+  } catch (e) { next(e); }
+});
+
+// Saída para o grupo: conta +1 clique e redireciona.
+// O endereço divulgado (/links/:slug e /r/:id) nunca muda,
+// mesmo que o dono troque o link do grupo por dentro.
+router.get('/r/:id', async (req, res, next) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return next();
+    const l = await Link.findById(req.params.id).lean();
+    if (!l || l.status !== 'published') return next();
+    const owner = await User.findById(l.owner);
+    if (!owner || typeOf(owner) !== 'links' || !hasAccess(owner)) return next();
+    Link.updateOne({ _id: l._id }, { $inc: { clicks: 1 } }).catch(() => {});
+    res.redirect(l.url);
+  } catch (e) { next(e); }
+});
+
+module.exports = router;

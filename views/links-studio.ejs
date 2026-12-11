@@ -1,0 +1,99 @@
+<%- include('partials/head', { tab: 'studio' }) %>
+<style>
+.cs-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.cs-link{display:flex;gap:8px}
+.cs-link input{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit}
+.cs-row{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;margin-bottom:8px}
+.cs-row img,.cs-row .ph{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:1.6rem}
+.cs-info{flex:1;min-width:0}
+.cs-info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-info small{color:var(--mut)}
+.cs-bd{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--line);margin-right:4px}
+.cs-bd.bad{background:#7f1d1d;color:#fff}
+.cs-bd.warn{background:#854d0e;color:#fff}
+.cs-bd.ok{background:#14532d;color:#fff}
+.cs-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cs-act form{margin:0}
+.cs-act .btn,.cs-act button{padding:6px 12px;font-size:.82rem}
+.cs-reason{background:#450a0a;border:1px solid #991b1b;color:#fecaca;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:.85rem}
+.cs-search{width:100%;box-sizing:border-box;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;margin-bottom:10px}
+.cs-url{word-break:break-all;color:var(--mut);font-size:.82rem}
+</style>
+<main class="wrap">
+  <h1>🔗 <%= user.blogName %></h1>
+
+  <% if (user.role === 'admin') { %>
+    <p><a class="btn" href="/admin#vip">← Voltar ao Painel Master</a>
+    <a class="btn" href="/admin#vip">Trocar tipo de teste</a></p>
+    <div class="notice">⭐ Você está testando como VIP — tipo atual: <b><%= user.blogType %></b></div>
+  <% } %>
+
+  <% if (saved === 'published') { %><div class="notice">✅ Link salvo e já está no ar.</div><% } %>
+  <% if (saved === 'pending') { %><div class="notice warn">⏳ Link salvo, mas está em análise pelo administrador antes de aparecer.</div><% } %>
+  <% if (saved === 'hidden' || saved === 'removed') { %><div class="notice warn">Link salvo, mas continua indisponível ao público (veja o motivo abaixo).</div><% } %>
+  <% if (err === 'limite') { %><div class="notice warn">Você chegou ao limite de <%= limit %> links. Apague algum ou fale com o suporte.</div><% } %>
+
+  <div class="cs-box">
+    <b>🔗 Link da sua lista (divulgue este)</b>
+    <div class="cs-link" style="margin-top:8px">
+      <input type="text" id="shareUrl" readonly value="<%= shareUrl %>">
+      <button class="btn" type="button" id="copyBtn">Copiar</button>
+    </div>
+    <div class="cs-act">
+      <a class="btn" href="<%= shareWa %>" target="_blank" rel="noopener">📤 Enviar no WhatsApp</a>
+      <a class="btn" href="/links/<%= user.blogSlug %>" target="_blank">👁️ Ver como visitante</a>
+      <a class="btn" href="/estudio/blog">⚙️ Editar perfil</a>
+    </div>
+    <small class="muted">Quem clicar em “Entrar no grupo” sai pelo nosso endereço, o clique é contado e só então abre o grupo. Se você trocar o link do grupo, o endereço divulgado continua o mesmo.</small>
+  </div>
+
+  <p><a class="btn primary" href="/estudio/links/novo">➕ Novo link</a>
+  <small class="muted">&nbsp;<%= links.length %> de <%= limit %> links</small></p>
+
+  <% if (links.length > 6) { %><input class="cs-search" type="search" id="ps" placeholder="🔍 Buscar nos meus links"><% } %>
+
+  <% if (!links.length) { %><p class="empty">Você ainda não cadastrou links. Toque em "Novo link".</p><% } %>
+
+  <% links.forEach(l => { %>
+    <div class="cs-row" id="l<%= l._id %>" data-name="<%= l.title.toLowerCase() %>" style="align-items:flex-start">
+      <div class="ph">🔗</div>
+      <div class="cs-info">
+        <b><%= l.title %></b>
+        <small><% if (l.category) { %><%= l.category %> · <% } %>💬 <%= l.clicks || 0 %> cliques</small><br>
+        <% if (l.description) { %><small><%= l.description %></small><br><% } %>
+        <span class="cs-url"><%= l.url %></span><br>
+        <% if (l.status === 'published') { %><span class="cs-bd ok">✅ No ar</span><% } %>
+        <% if (l.status === 'pending') { %><span class="cs-bd warn">⏳ Em análise</span><% } %>
+        <% if (l.status === 'hidden') { %><span class="cs-bd bad">🚫 Ocultado pelo administrador</span><% } %>
+        <% if (l.status === 'removed') { %><span class="cs-bd bad">🗑️ Removido pelo administrador</span><% } %>
+        <% if ((l.status === 'hidden' || l.status === 'removed') && l.reason) { %>
+          <div class="cs-reason">O administrador da plataforma <%= l.status === 'removed' ? 'removeu' : 'ocultou' %> este link. Motivo: <%= l.reason %></div>
+        <% } %>
+        <div class="cs-act">
+          <a class="btn" href="/estudio/links/editar/<%= l._id %>">✏️ Editar</a>
+          <a class="btn" href="/r/<%= l._id %>" target="_blank" rel="noopener">👁️ Testar saída</a>
+          <form method="post" action="/estudio/links/excluir/<%= l._id %>" onsubmit="return confirm('Apagar este link de vez?')"><button class="btn" type="submit" style="border-color:#ef4444;color:#fca5a5">🗑️ Apagar</button></form>
+        </div>
+      </div>
+    </div>
+  <% }) %>
+</main>
+<script>
+(function () {
+  var c = document.getElementById('copyBtn'), i = document.getElementById('shareUrl');
+  if (c) c.addEventListener('click', function () {
+    i.select();
+    try { navigator.clipboard.writeText(i.value); } catch (e) { document.execCommand('copy'); }
+    c.textContent = 'Copiado ✓';
+    setTimeout(function () { c.textContent = 'Copiar'; }, 2000);
+  });
+  var s = document.getElementById('ps');
+  if (s) s.addEventListener('input', function () {
+    var t = s.value.trim().toLowerCase();
+    document.querySelectorAll('.cs-row').forEach(function (r) {
+      r.style.display = !t || r.getAttribute('data-name').indexOf(t) > -1 ? '' : 'none';
+    });
+  });
+})();
+</script>
+<%- include('partials/foot', { tab: 'studio' }) %>
