@@ -2,6 +2,12 @@
 <% const p = post || {}; %>
 <main class="wrap narrow">
   <h1><%= p._id ? '✏️ Editar matéria' : '➕ Nova matéria' %></h1>
+
+  <% if (user && user.role === 'admin') { %>
+    <p><a class="btn" href="/admin#vip">← Voltar ao Painel Master</a>
+    <a class="btn" href="/admin#vip">Trocar tipo de teste</a></p>
+    <div class="notice">⭐ Você está testando como VIP — tipo atual: <b><%= user.blogType %></b></div>
+  <% } %>
   <% if (error) { %><div class="notice warn"><%= error %></div><% } %>
 
   <form method="post" action="/estudio/salvar" class="form" id="postForm">

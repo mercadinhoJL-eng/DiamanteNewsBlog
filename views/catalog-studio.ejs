@@ -21,6 +21,12 @@
 <main class="wrap">
   <h1>🛍️ <%= user.blogName %></h1>
 
+  <% if (user.role === 'admin') { %>
+    <p><a class="btn" href="/admin#vip">← Voltar ao Painel Master</a>
+    <a class="btn" href="/admin#vip">Trocar tipo de teste</a></p>
+    <div class="notice">⭐ Você está testando como VIP — tipo atual: <b><%= user.blogType %></b></div>
+  <% } %>
+
   <% if (saved === 'published') { %><div class="notice">✅ Produto salvo e já está no ar.</div><% } %>
   <% if (saved === 'pending') { %><div class="notice warn">⏳ Produto salvo, mas está em análise pelo administrador antes de aparecer.</div><% } %>
   <% if (saved === 'hidden' || saved === 'removed') { %><div class="notice warn">Produto salvo, mas continua indisponível ao público (veja o motivo abaixo).</div><% } %>

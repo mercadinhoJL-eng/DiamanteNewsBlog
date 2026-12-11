@@ -7,7 +7,7 @@ const { CATEGORIES, uniqueSlug, makeSummary, fmtDate } = require('../utils/helpe
 const { getSettings, hasBlockedWord } = require('../utils/robot');
 const { parseUrls, cleanUrl, toLocalInput, fromLocalInput } = require('../utils/media');
 const { normalizePhone } = require('../utils/whatsapp');
-const { isEnabled } = require('../utils/types');
+const { getType } = require('../utils/types');
 const { UFS } = require('../utils/address');
 
 const router = express.Router();
@@ -60,7 +60,8 @@ router.post('/blog', requireWriter, async (req, res, next) => {
     u.addrNumber = String(b.addrNumber || '').trim().slice(0, 20);
     u.addrRef = String(b.addrRef || '').trim().slice(0, 120);
     // só o dono pode trocar o tipo da própria conta (para testar os módulos)
-    if (u.role === 'admin' && isEnabled(req.body.blogType)) u.blogType = req.body.blogType;
+    // admin pode escolher qualquer tipo, inclusive os ainda desativados para o público
+    if (u.role === 'admin' && getType(req.body.blogType)) u.blogType = req.body.blogType;
     await u.save();
     res.redirect('/estudio');
   } catch (e) { next(e); }

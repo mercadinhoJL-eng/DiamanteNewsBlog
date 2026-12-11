@@ -15,6 +15,7 @@ const errMsg = {
   <h1>👑 Painel Master</h1>
   <nav class="subnav">
     <a href="#redatores">Redatores</a>
+    <a href="#vip">⭐ VIP</a>
     <a href="#materias">Matérias</a>
     <a href="#robo">Robô</a>
     <a href="#config">⚙️ Config</a>
@@ -23,6 +24,16 @@ const errMsg = {
     <a href="/admin/catalogo">🛍️ Catálogo</a>
     <a href="/estudio/novo">➕ Matéria</a>
   </nav>
+
+  <h2 id="vip" class="sec">⭐ Entrada VIP — Testar tipos</h2>
+  <p class="muted">Só você vê esta seção. Escolher um tipo muda <b>a sua conta</b> para teste e abre o Estúdio. Para trocar, volte aqui e escolha outro tipo.</p>
+  <div class="row wrap">
+    <form method="post" action="/admin/testar/news"><button class="btn primary">📰 Testar blog de notícias</button></form>
+    <form method="post" action="/admin/testar/catalog"><button class="btn primary">🛍️ Testar catálogo de vendas</button></form>
+    <form method="post" action="/admin/testar/links"><button class="btn">🔗 Testar links</button></form>
+    <form method="post" action="/admin/testar/promo"><button class="btn">📣 Testar divulgação</button></form>
+  </div>
+  <p class="muted">Links e divulgação ainda não têm módulo de publicação — ao escolher, você vai para o Estúdio e vê o tipo selecionado. O módulo deles é o próximo passo.</p>
 
   <% if (ok && okMsg[ok]) { %><div class="notice ok"><%= okMsg[ok] %></div><% } %>
   <% if (erro && errMsg[erro]) { %><div class="notice warn"><%= errMsg[erro] %></div><% } %>
