@@ -20,22 +20,22 @@
     <h2 style="font-size:1.05rem;margin:18px 0 4px">📍 Endereço (opcional)</h2>
     <small class="muted">Aparece no seu blog com o botão "Como chegar". Preencha só o que quiser mostrar.</small>
 
-    <label>Estado
+    <label>Estado (opcional)
       <select name="addrState">
         <option value="">Escolha o estado</option>
         <% UFS.forEach(uf => { %><option value="<%= uf %>" <%= user.addrState === uf ? 'selected' : '' %>><%= uf %></option><% }) %>
       </select>
     </label>
-    <label>Cidade
+    <label>Cidade (opcional)
       <input type="text" name="city" maxlength="60" value="<%= user.city || '' %>" placeholder="Ex: Muritiba">
     </label>
-    <label>Bairro
+    <label>Bairro (opcional)
       <input type="text" name="addrNeighborhood" maxlength="60" value="<%= user.addrNeighborhood || '' %>" placeholder="Ex: Santana">
     </label>
-    <label>Rua
+    <label>Rua (opcional)
       <input type="text" name="addrStreet" maxlength="80" value="<%= user.addrStreet || '' %>" placeholder="Ex: Rua Reginaldo Pires dos Santos">
     </label>
-    <label>Número da casa ou do estabelecimento
+    <label>Número da casa ou do estabelecimento (opcional)
       <input type="text" name="addrNumber" maxlength="20" value="<%= user.addrNumber || '' %>" placeholder="Ex: 125 (ou S/N)">
     </label>
     <label>Ponto de referência (opcional)

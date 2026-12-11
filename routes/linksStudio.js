@@ -8,7 +8,7 @@ const { cleanUrl } = require('../utils/media');
 
 const router = express.Router();
 
-const LINK_LIMIT = 100; // links por conta
+const LINK_LIMIT = 500; // links por conta
 
 function isLinks(u) {
   return !!(u && u.blogName && typeOf(u) === 'links');
