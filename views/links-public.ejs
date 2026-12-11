@@ -29,7 +29,9 @@
           <% g.items.forEach(l => { %>
             <div class="cx-item" data-name="<%= l.title.toLowerCase() %>">
               <a class="cx-link" href="/r/<%= l._id %>">
-                <div class="cx-ph">🔗</div>
+                <div class="cx-ph">
+                  <% if (l.image) { %><img loading="lazy" src="<%= thumb(l.image, 400) %>" alt="<%= l.title %>"><% } else { %>🔗<% } %>
+                </div>
                 <b><%= l.title %></b>
                 <% if (l.description) { %><em><%= l.description %></em><% } %>
                 <small>💬 <%= l.clicks || 0 %> cliques</small>

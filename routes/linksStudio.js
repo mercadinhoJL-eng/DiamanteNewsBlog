@@ -104,6 +104,56 @@ function extractInviteMeta(html) {
   return out;
 }
 
+function isCloudinaryUrl(u) {
+  return String(u || '').indexOf('res.cloudinary.com') !== -1;
+}
+
+// Baixa a foto da prévia do WhatsApp e reenvia para o Cloudinary (upload
+// sem assinatura, mesmo modelo do catálogo: CLOUDINARY_CLOUD_NAME +
+// CLOUDINARY_UPLOAD_PRESET, já nas variáveis do Render). Devolve a URL
+// permanente do Cloudinary ou '' se não der para enviar (sem Cloudinary
+// configurado, download falhou, não é imagem ou é grande demais).
+// Nunca joga erro para cima: quem chama usa o fallback (a URL do WhatsApp).
+async function uploadImageToCloudinary(imageUrl) {
+  const cloud = process.env.CLOUDINARY_CLOUD_NAME || '';
+  const preset = process.env.CLOUDINARY_UPLOAD_PRESET || '';
+  if (!cloud || !preset) return '';
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const r = await fetch(imageUrl, {
+      signal: ctrl.signal,
+      redirect: 'follow',
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' }
+    });
+    if (!r.ok) return '';
+    const type = String(r.headers.get('content-type') || '');
+    if (type.indexOf('image/') !== 0) return '';
+    const len = Number(r.headers.get('content-length') || 0);
+    if (len && len > 5 * 1024 * 1024) return '';
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (!buf.length || buf.length > 5 * 1024 * 1024) return '';
+    const fd = new FormData();
+    fd.append('file', new Blob([buf], { type: type.split(';')[0] || 'image/jpeg' }), 'foto.jpg');
+    fd.append('upload_preset', preset);
+    const ctrl2 = new AbortController();
+    const timer2 = setTimeout(() => ctrl2.abort(), 15000);
+    try {
+      const up = await fetch('https://api.cloudinary.com/v1_1/' + cloud + '/image/upload', {
+        method: 'POST', signal: ctrl2.signal, body: fd
+      });
+      const j = await up.json().catch(() => null);
+      return (j && (j.secure_url || j.url)) || '';
+    } finally {
+      clearTimeout(timer2);
+    }
+  } catch (e) {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function loadOwn(req, id) {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
   const l = await Link.findById(id);
@@ -119,7 +169,7 @@ router.get('/', async (req, res, next) => {
     if (!u || !hasAccess(u) || !isLinks(u)) return next();
     const links = await Link.find({ owner: u._id })
       .sort({ createdAt: -1 })
-      .select('title url category description status reason clicks createdAt')
+      .select('title url category description image status reason clicks createdAt')
       .lean();
     const shareUrl = res.locals.siteUrl + '/links/' + u.blogSlug;
     res.render('links-studio', {
@@ -220,6 +270,7 @@ sub.post('/salvar', async (req, res, next) => {
     const category = LINK_CATEGORIES.includes(rawCategory) ? rawCategory : 'Outros';
     const description = String(b.description || '').trim().slice(0, 500);
     const url = isWhatsappGroupUrl(b.url);
+    const rawImage = cleanUrl(b.image);
 
     let error = '';
     if (!title) error = 'Informe o título do grupo.';
@@ -228,9 +279,18 @@ sub.post('/salvar', async (req, res, next) => {
     if (error) {
       const draft = {
         _id: l ? l._id : undefined,
-        title, url: String(b.url || '').trim().slice(0, 500), category, description
+        title, url: String(b.url || '').trim().slice(0, 500), category, description, image: rawImage
       };
       return formView(req, res, draft, error);
+    }
+
+    // Foto do grupo: se já é do Cloudinary, guarda como está; se é da prévia
+    // do WhatsApp, baixa e reenvia para o Cloudinary para virar link
+    // permanente. Se não der para enviar, guarda a URL do WhatsApp mesmo
+    // (a foto aparece agora; pode quebrar depois) e nunca trava o salvamento.
+    let image = rawImage;
+    if (image && !isCloudinaryUrl(image)) {
+      image = (await uploadImageToCloudinary(image)) || image;
     }
 
     // Robô: só segura para análise, quem decide é o dono do site
@@ -242,7 +302,7 @@ sub.post('/salvar', async (req, res, next) => {
     }
 
     if (!l) l = new Link({ owner: u._id });
-    Object.assign(l, { title, url, category, description, status, updatedAt: new Date() });
+    Object.assign(l, { title, url, category, description, image, status, updatedAt: new Date() });
     await l.save();
     res.redirect('/estudio?salvo=' + status);
   } catch (e) { next(e); }
@@ -258,5 +318,7 @@ sub.post('/excluir/:id', async (req, res, next) => {
 
 // Exportado só para teste local da extração da prévia (não é rota).
 router.extractInviteMeta = extractInviteMeta;
+// Exportado só para teste local do envio da foto ao Cloudinary (não é rota).
+router.uploadImageToCloudinary = uploadImageToCloudinary;
 
 module.exports = router;

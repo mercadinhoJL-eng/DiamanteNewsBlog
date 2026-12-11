@@ -15,9 +15,10 @@
     </label>
     <small class="muted">Cole o link e o nome do grupo aparece sozinho — se não aparecer, digite o nome abaixo. Só vale link de grupo de WhatsApp: chat.whatsapp.com, wa.me ou whatsapp.com. Se o grupo mudar, edite aqui — o endereço que você divulgou continua o mesmo.</small>
 
-    <div id="previa" style="display:none;margin-top:10px">
-      <img id="previaImg" src="" alt="" style="max-width:100%;border-radius:8px">
+    <div id="previa" style="display:<%= (l && l.image) ? '' : 'none' %>;margin-top:10px">
+      <img id="previaImg" src="<%= (l && l.image) ? l.image : '' %>" alt="" style="max-width:100%;border-radius:8px">
     </div>
+    <input type="hidden" id="linkImage" name="image" value="<%= (l && l.image) ? l.image : '' %>">
 
     <label>Título do grupo
       <input id="linkTitle" type="text" name="title" maxlength="80" required value="<%= l ? l.title : '' %>" placeholder="Ex: Ofertas da cidade">
@@ -44,6 +45,7 @@
   var urlInput = document.getElementById('linkUrl');
   var titleInput = document.getElementById('linkTitle');
   var descInput = document.getElementById('linkDesc');
+  var imgInput = document.getElementById('linkImage');
   var prev = document.getElementById('previa');
   var prevImg = document.getElementById('previaImg');
   if (!urlInput || !titleInput) return;
@@ -63,7 +65,7 @@
         if (!d || !d.ok || !d.name) return; // sem prévia: a pessoa digita o nome
         if (!userTypedTitle) titleInput.value = d.name;
         if (descInput && !userTypedDesc && d.description) descInput.value = d.description;
-        if (d.image && prev && prevImg) { prevImg.src = d.image; prev.style.display = ''; }
+        if (d.image && prev && prevImg) { prevImg.src = d.image; prev.style.display = ''; if (imgInput) imgInput.value = d.image; }
       })
       .catch(function () { /* sem nome automático: a pessoa digita, como hoje */ });
   }
