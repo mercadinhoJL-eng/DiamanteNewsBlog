@@ -5,8 +5,9 @@ const User = require('../models/User');
 const Post = require('../models/Post');
 const { requireAdmin } = require('../middleware/auth');
 const { getSettings } = require('../utils/robot');
-const { fmtDate } = require('../utils/helpers');
+const { fmtDate, uniqueSlug } = require('../utils/helpers');
 const { normalizePhone } = require('../utils/whatsapp');
+const { TERMS_VERSION, getType } = require('../utils/types');
 
 const router = express.Router();
 router.use(requireAdmin);
@@ -59,6 +60,29 @@ router.get('/', async (req, res, next) => {
       ok: String(req.query.ok || ''),
       erro: String(req.query.erro || '')
     });
+  } catch (e) { next(e); }
+});
+
+// Entrada VIP — só admin (o router já usa requireAdmin).
+// Troca o tipo da PRÓPRIA conta da admin para testar os 4 tipos
+// (notícias, catálogo, links e divulgação) e abre o Estúdio.
+// Links e divulgação ainda não têm módulo de publicação:
+// escolher o tipo só salva o tipo na conta, para teste.
+router.post('/testar/:tipo', async (req, res, next) => {
+  try {
+    const t = getType(String(req.params.tipo || ''));
+    if (!t) return res.redirect('/admin#vip');
+    const u = req.user;
+    if (!u.blogName) {
+      u.blogName = 'Diamante — Teste VIP';
+      u.blogSlug = await uniqueSlug(User, u.blogName, 'blogSlug', u._id);
+    }
+    u.blogType = t.key;
+    if (!u.typeTerms.some((x) => x.kind === t.key)) {
+      u.typeTerms.push({ kind: t.key, version: TERMS_VERSION, at: new Date() });
+    }
+    await u.save();
+    res.redirect('/estudio?vip=' + t.key);
   } catch (e) { next(e); }
 });
 

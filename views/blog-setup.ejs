@@ -53,8 +53,8 @@
     <% if (user.role === 'admin') { %>
       <label>Tipo desta conta (só o dono vê isto)
         <select name="blogType">
-          <% blogTypes.filter(t => t.enabled).forEach(t => { %>
-            <option value="<%= t.key %>" <%= (user.blogType || 'news') === t.key ? 'selected' : '' %>><%= t.icon %> <%= t.name %></option>
+          <% blogTypes.forEach(t => { %>
+            <option value="<%= t.key %>" <%= (user.blogType || 'news') === t.key ? 'selected' : '' %>><%= t.icon %> <%= t.name %><%= !t.enabled ? ' (teste VIP)' : '' %></option>
           <% }) %>
         </select>
       </label>
