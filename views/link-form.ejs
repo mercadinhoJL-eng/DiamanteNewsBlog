@@ -6,8 +6,10 @@
     <div class="notice">⭐ Você está testando como VIP — tipo atual: <b><%= user.blogType %></b></div>
   <% } %>
   <% if (error) { %><div class="notice warn"><%= error %></div><% } %>
+  <% if (!cloud.name || !cloud.preset) { %><div class="notice warn">Envio de fotos não configurado no site (Cloudinary). Avise o administrador.</div><% } %>
 
-  <form method="post" action="/estudio/links/salvar" class="form">
+  <form method="post" action="/estudio/links/salvar" class="form" id="lform"
+        data-cloud="<%= cloud.name %>" data-preset="<%= cloud.preset %>">
     <% if (l && l._id) { %><input type="hidden" name="id" value="<%= l._id %>"><% } %>
 
     <label>Link do grupo no WhatsApp
@@ -15,9 +17,15 @@
     </label>
     <small class="muted">Cole o link e o nome do grupo aparece sozinho — se não aparecer, digite o nome abaixo. Só vale link de grupo de WhatsApp: chat.whatsapp.com, wa.me ou whatsapp.com. Se o grupo mudar, edite aqui — o endereço que você divulgou continua o mesmo.</small>
 
-    <div id="previa" style="display:none;margin-top:10px">
-      <img id="previaImg" src="" alt="" style="max-width:100%;border-radius:8px">
+    <div id="previa" style="display:<%= (l && l.image) ? '' : 'none' %>;margin-top:10px">
+      <img id="previaImg" src="<%= (l && l.image) ? l.image : '' %>" alt="" style="max-width:100%;border-radius:8px">
     </div>
+    <input type="hidden" id="linkImage" name="image" value="<%= (l && l.image) ? l.image : '' %>">
+
+    <label>Foto do grupo (opcional)
+      <input type="file" id="linkFile" accept="image/*">
+    </label>
+    <small class="muted" id="fotoStat">Se a foto não vier na prévia do link, envie a foto do grupo aqui. A foto enviada por você vale mais que a da prévia.</small>
 
     <label>Título do grupo
       <input id="linkTitle" type="text" name="title" maxlength="80" required value="<%= l ? l.title : '' %>" placeholder="Ex: Ofertas da cidade">
@@ -35,7 +43,7 @@
       <textarea id="linkDesc" name="description" rows="3" maxlength="500" placeholder="Ex: Grupo com ofertas e avisos da região"><%= l ? l.description : '' %></textarea>
     </label>
 
-    <button class="btn primary" type="submit">Salvar link</button>
+    <button class="btn primary" type="submit" id="lsave">Salvar link</button>
     <a class="btn" href="/estudio">Cancelar</a>
   </form>
 </main>
@@ -44,8 +52,16 @@
   var urlInput = document.getElementById('linkUrl');
   var titleInput = document.getElementById('linkTitle');
   var descInput = document.getElementById('linkDesc');
+  var imgInput = document.getElementById('linkImage');
   var prev = document.getElementById('previa');
   var prevImg = document.getElementById('previaImg');
+  var form = document.getElementById('lform');
+  var fileInput = document.getElementById('linkFile');
+  var fotoStat = document.getElementById('fotoStat');
+  var saveBtn = document.getElementById('lsave');
+  // A foto enviada à mão vale mais que a da prévia: depois de enviar, a
+  // prévia do link não substitui mais a foto escolhida pela pessoa.
+  var manualImage = false;
   if (!urlInput || !titleInput) return;
   // Nunca apagar o que a pessoa já escreveu: só preencher campo vazio.
   var userTypedTitle = titleInput.value.trim().length > 0;
@@ -63,12 +79,65 @@
         if (!d || !d.ok || !d.name) return; // sem prévia: a pessoa digita o nome
         if (!userTypedTitle) titleInput.value = d.name;
         if (descInput && !userTypedDesc && d.description) descInput.value = d.description;
-        if (d.image && prev && prevImg) { prevImg.src = d.image; prev.style.display = ''; }
+        // A foto da prévia só vale se a pessoa não enviou uma foto à mão.
+        if (d.image && prev && prevImg && !manualImage) { prevImg.src = d.image; prev.style.display = ''; if (imgInput) imgInput.value = d.image; }
       })
       .catch(function () { /* sem nome automático: a pessoa digita, como hoje */ });
   }
   urlInput.addEventListener('paste', function () { setTimeout(buscar, 300); });
   urlInput.addEventListener('change', buscar);
+
+  // Foto manual: mesmo modelo do catálogo — comprime no celular e envia para
+  // o Cloudinary pelo preset sem assinatura; a URL volta e fica guardada no
+  // campo escondido `image`, junto com o resto do formulário.
+  function compress(f) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      var u = URL.createObjectURL(f);
+      img.onload = function () {
+        var s = Math.min(1, 1280 / Math.max(img.width, img.height));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u);
+        c.toBlob(function (b) { b ? resolve(b) : reject(new Error('compress')); }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); reject(new Error('img')); };
+      img.src = u;
+    });
+  }
+  if (fileInput) fileInput.addEventListener('change', function () {
+    var f = fileInput.files && fileInput.files[0];
+    if (!f) return;
+    var cloud = form ? form.getAttribute('data-cloud') : '';
+    var preset = form ? form.getAttribute('data-preset') : '';
+    if (!cloud || !preset) {
+      if (fotoStat) fotoStat.textContent = 'Envio de fotos não configurado no site (Cloudinary). Avise o administrador.';
+      return;
+    }
+    if (fotoStat) fotoStat.textContent = '⏳ Enviando foto...';
+    if (saveBtn) saveBtn.disabled = true;
+    compress(f)
+      .then(function (blob) {
+        var fd = new FormData();
+        fd.append('file', blob, 'foto.jpg');
+        fd.append('upload_preset', preset);
+        return fetch('https://api.cloudinary.com/v1_1/' + cloud + '/image/upload', { method: 'POST', body: fd });
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.secure_url) throw new Error((j.error && j.error.message) || 'upload');
+        manualImage = true;
+        if (imgInput) imgInput.value = j.secure_url;
+        if (prevImg) prevImg.src = j.secure_url;
+        if (prev) prev.style.display = '';
+        if (fotoStat) fotoStat.textContent = '✅ Foto enviada.';
+      })
+      .catch(function () {
+        if (fotoStat) fotoStat.textContent = 'Não consegui enviar a foto. Tente de novo.';
+      })
+      .finally(function () { if (saveBtn) saveBtn.disabled = false; });
+  });
 })();
 </script>
 <%- include('partials/foot', { tab: 'studio' }) %>

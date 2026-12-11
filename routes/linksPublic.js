@@ -24,7 +24,7 @@ router.get('/links/:slug', async (req, res, next) => {
 
     const links = await Link.find({ owner: owner._id, status: 'published' })
       .sort({ createdAt: -1 })
-      .select('title url category description clicks')
+      .select('title url category description image clicks')
       .lean();
 
     const map = new Map();

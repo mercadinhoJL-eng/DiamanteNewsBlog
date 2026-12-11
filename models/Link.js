@@ -9,6 +9,10 @@ const linkSchema = new mongoose.Schema({
   // por isso trocar o grupo não muda o que a pessoa já divulgou.
   url: { type: String, required: true, trim: true },
   category: { type: String, default: '', trim: true },
+  // foto do grupo: URL permanente do Cloudinary (a foto da prévia do WhatsApp
+  // é baixada e reenviada para o Cloudinary ao salvar, para não depender do
+  // link do WhatsApp, que pode parar de funcionar). Vazio = sem foto.
+  image: { type: String, default: '', trim: true },
   clicks: { type: Number, default: 0 },
   // published = no ar | pending = em análise (robô segurou) | hidden = ocultado | removed = removido pelo dono do site
   status: { type: String, enum: ['published', 'pending', 'hidden', 'removed'], default: 'published' },
