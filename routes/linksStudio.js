@@ -230,7 +230,11 @@ async function formView(req, res, l, error) {
     title: l && l._id ? 'Editar link' : 'Novo link',
     l,
     categories: LINK_CATEGORIES,
-    error
+    error,
+    cloud: {
+      name: process.env.CLOUDINARY_CLOUD_NAME || '',
+      preset: process.env.CLOUDINARY_UPLOAD_PRESET || ''
+    }
   });
 }
 
