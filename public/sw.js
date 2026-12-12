@@ -1,4 +1,4 @@
-const CACHE = 'dn-v1';
+const CACHE = 'dn-v2';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
