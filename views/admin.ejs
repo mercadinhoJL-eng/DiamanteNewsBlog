@@ -18,6 +18,7 @@ const errMsg = {
     <a href="#vip">⭐ VIP</a>
     <a href="#materias">Matérias</a>
     <a href="#links">🔗 Links</a>
+    <a href="#divulgacao">📣 Divulgação</a>
     <a href="#robo">Robô</a>
     <a href="#config">⚙️ Config</a>
     <a href="/admin/financeiro">💰 Financeiro</a>
@@ -32,9 +33,9 @@ const errMsg = {
     <form method="post" action="/admin/testar/news"><button class="btn primary">📰 Testar blog de notícias</button></form>
     <form method="post" action="/admin/testar/catalog"><button class="btn primary">🛍️ Testar catálogo de vendas</button></form>
     <form method="post" action="/admin/testar/links"><button class="btn primary">🔗 Testar links</button></form>
-    <form method="post" action="/admin/testar/promo"><button class="btn">📣 Testar divulgação</button></form>
+    <form method="post" action="/admin/testar/promo"><button class="btn primary">📣 Testar divulgação</button></form>
   </div>
-  <p class="muted">Links já tem módulo de publicação — ao escolher, você vai para o Estúdio e cadastra os grupos. Divulgação ainda não tem módulo: ao escolher, você só salva o tipo na conta, para teste.</p>
+  <p class="muted">Links e divulgação já têm módulo de publicação — ao escolher, você vai para o Estúdio e cadastra os grupos e os anúncios.</p>
 
   <% if (ok && okMsg[ok]) { %><div class="notice ok"><%= okMsg[ok] %></div><% } %>
   <% if (erro && errMsg[erro]) { %><div class="notice warn"><%= errMsg[erro] %></div><% } %>
@@ -166,6 +167,24 @@ const errMsg = {
         <% if (l.status !== 'hidden') { %><button class="btn" name="action" value="ocultar">Ocultar</button><% } %>
         <input type="text" name="reason" maxlength="300" placeholder="Motivo ao ocultar (opcional)">
         <button class="btn danger" name="action" value="excluir" onclick="return confirm('Excluir definitivamente este link?')">Excluir</button>
+      </div>
+    </form>
+  <% }) %>
+
+  <h2 id="divulgacao" class="sec">📣 Divulgação (últimos 100)</h2>
+  <% if (!promos.length) { %><p class="empty">Nenhum anúncio cadastrado ainda.</p><% } %>
+  <% promos.forEach(p => { %>
+    <form class="pcard" method="post" action="/admin/promo/<%= p._id %>">
+      <b><%= p.title %></b>
+      <small><%= p.owner ? (p.owner.blogName || p.owner.email) : '—' %> • <%= p.status %> • 👁️ <%= p.views || 0 %> • 💬 <%= p.clicks || 0 %> • <%= fmtDate(p.createdAt) %></small>
+      <small><%= p.category || 'Sem categoria' %><% if (p.badge) { %> • 🏷️ <%= p.badge %><% } %><% if (p.expiresAt) { %> • ⏰ válido até <%= fmtDate(p.expiresAt) %><% } %></small>
+      <% if (p.reason) { %><small>Motivo: <%= p.reason %></small><% } %>
+      <div class="row wrap">
+        <a class="btn" href="/d/<%= p._id %>" target="_blank" rel="noopener">Ver</a>
+        <% if (p.status !== 'published') { %><button class="btn" name="action" value="aprovar">✅ Aprovar</button><% } %>
+        <% if (p.status !== 'hidden') { %><button class="btn" name="action" value="ocultar">Ocultar</button><% } %>
+        <input type="text" name="reason" maxlength="300" placeholder="Motivo ao ocultar (opcional)">
+        <button class="btn danger" name="action" value="excluir" onclick="return confirm('Excluir definitivamente este anúncio?')">Excluir</button>
       </div>
     </form>
   <% }) %>

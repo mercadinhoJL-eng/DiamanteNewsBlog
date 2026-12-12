@@ -1,0 +1,21 @@
+<%- include('partials/head', { tab: 'studio' }) %>
+<main class="wrap narrow">
+  <h1>🔄 Renovar anúncio</h1>
+  <% if (user.role === 'admin') { %>
+    <p><a class="btn" href="/admin#vip">← Voltar ao Painel Master</a></p>
+    <div class="notice">⭐ Você está testando como VIP — tipo atual: <b><%= user.blogType %></b></div>
+  <% } %>
+  <% if (error) { %><div class="notice warn"><%= error %></div><% } %>
+
+  <div class="notice warn">⏰ Este anúncio venceu em <b><%= fmtDate ? fmtDate(p.expiresAt) : p.expiresAt %></b> e saiu do ar sozinho. Escolha uma nova data de validade para ele voltar ao ar — o resto do anúncio (título, texto, foto, preço) continua igual, sem refazer nada.</div>
+
+  <form method="post" action="/estudio/divulgacao/renovar/<%= p._id %>" class="form">
+    <label>Nova data de validade
+      <input type="datetime-local" name="expiresAt" required value="">
+    </label>
+    <small class="muted">Quando a nova data chegar, o anúncio sai do ar sozinho de novo — e você pode renovar outra vez.</small>
+    <button class="btn primary" type="submit">Renovar / Republicar</button>
+    <a class="btn" href="/estudio">Cancelar</a>
+  </form>
+</main>
+<%- include('partials/foot', { tab: 'studio' }) %>

@@ -27,7 +27,7 @@ const TYPES = [
     icon: '📣',
     name: 'Divulgação',
     desc: 'Publique anúncios e avisos: promoções, vagas, eventos e serviços, com foto e botão de WhatsApp. Pode ter data de validade.',
-    enabled: false
+    enabled: true
   }
 ];
 

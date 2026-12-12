@@ -1,0 +1,104 @@
+<%- include('partials/head', { tab: 'studio' }) %>
+<style>
+.cs-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.cs-link{display:flex;gap:8px}
+.cs-link input{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit}
+.cs-row{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;margin-bottom:8px}
+.cs-row img,.cs-row .ph{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:1.6rem}
+.cs-info{flex:1;min-width:0}
+.cs-info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-info small{color:var(--mut)}
+.cs-bd{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--line);margin-right:4px}
+.cs-bd.bad{background:#7f1d1d;color:#fff}
+.cs-bd.warn{background:#854d0e;color:#fff}
+.cs-bd.ok{background:#14532d;color:#fff}
+.cs-bd.seal{background:#0e7490;color:#fff}
+.cs-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cs-act form{margin:0}
+.cs-act .btn,.cs-act button{padding:6px 12px;font-size:.82rem}
+.cs-reason{background:#450a0a;border:1px solid #991b1b;color:#fecaca;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:.85rem}
+.cs-search{width:100%;box-sizing:border-box;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;margin-bottom:10px}
+</style>
+<main class="wrap">
+  <h1>📣 <%= user.blogName %></h1>
+
+  <% if (user.role === 'admin') { %>
+    <p><a class="btn" href="/admin#vip">← Voltar ao Painel Master</a>
+    <a class="btn" href="/admin#vip">Trocar tipo de teste</a></p>
+    <div class="notice">⭐ Você está testando como VIP — tipo atual: <b><%= user.blogType %></b></div>
+  <% } %>
+
+  <% if (saved === 'published') { %><div class="notice">✅ Anúncio salvo e já está no ar.</div><% } %>
+  <% if (saved === 'renovado') { %><div class="notice">✅ Anúncio renovado e de volta ao ar com a nova validade.</div><% } %>
+  <% if (saved === 'pending') { %><div class="notice warn">⏳ Anúncio salvo, mas está em análise pelo administrador antes de aparecer.</div><% } %>
+  <% if (saved === 'hidden' || saved === 'removed') { %><div class="notice warn">Anúncio salvo, mas continua indisponível ao público (veja o motivo abaixo).</div><% } %>
+  <% if (err === 'limite') { %><div class="notice warn">Você chegou ao limite de <%= limit %> anúncios. Apague algum ou fale com o suporte.</div><% } %>
+  <% if (expiredCount > 0) { %><div class="notice warn">⏰ <%= expiredCount %> <%= expiredCount === 1 ? 'anúncio vencido' : 'anúncios vencidos' %> — a validade acabou e eles saíram do ar. Renove abaixo com uma nova data.</div><% } %>
+
+  <div class="cs-box">
+    <b>🔗 Link da sua divulgação (divulgue este)</b>
+    <div class="cs-link" style="margin-top:8px">
+      <input type="text" id="shareUrl" readonly value="<%= shareUrl %>">
+      <button class="btn" type="button" id="copyBtn">Copiar</button>
+    </div>
+    <div class="cs-act">
+      <a class="btn" href="<%= shareWa %>" target="_blank" rel="noopener">📤 Enviar no WhatsApp</a>
+      <a class="btn" href="/divulgacao/<%= user.blogSlug %>" target="_blank">👁️ Ver como visitante</a>
+      <a class="btn" href="/estudio/blog">⚙️ Editar perfil</a>
+    </div>
+    <small class="muted">Quem clicar em “Falar no WhatsApp” sai pelo nosso endereço, o clique é contado e só então abre a conversa. O endereço de cada anúncio (/d/...) nunca muda, mesmo que você edite o anúncio.</small>
+  </div>
+
+  <p><a class="btn primary" href="/estudio/divulgacao/novo">➕ Novo anúncio</a>
+  <small class="muted">&nbsp;<%= promos.length %> de <%= limit %> anúncios</small></p>
+
+  <% if (promos.length > 6) { %><input class="cs-search" type="search" id="ps" placeholder="🔍 Buscar nos meus anúncios"><% } %>
+
+  <% if (!promos.length) { %><p class="empty">Você ainda não cadastrou anúncios. Toque em "Novo anúncio".</p><% } %>
+
+  <% promos.forEach(p => { const expired = p.status === 'published' && isExpired(p); %>
+    <div class="cs-row" id="p<%= p._id %>" data-name="<%= p.title.toLowerCase() %>" style="align-items:flex-start">
+      <% if (p.image) { %><img loading="lazy" src="<%= thumb(p.image, 200) %>" alt="<%= p.title %>"><% } else { %><div class="ph">📣</div><% } %>
+      <div class="cs-info">
+        <b><%= p.title %></b>
+        <small><%= price(p.priceCents) %><% if (p.category) { %> · <%= p.category %><% } %> · 👁️ <%= p.views || 0 %> · 💬 <%= p.clicks || 0 %> cliques</small><br>
+        <% if (p.badge) { %><span class="cs-bd seal">🏷️ <%= p.badge %></span><% } %>
+        <% if (p.description) { %><small><%= p.description %></small><br><% } %>
+        <% if (p.expiresAt) { %><small>⏰ Válido até <%= fmtDate(p.expiresAt) %></small><br><% } %>
+        <% if (expired) { %><span class="cs-bd warn">⏰ Expirado — fora do ar, renove com uma nova validade</span><% } %>
+        <% if (!expired && p.status === 'published') { %><span class="cs-bd ok">✅ No ar</span><% } %>
+        <% if (p.status === 'pending') { %><span class="cs-bd warn">⏳ Em análise</span><% } %>
+        <% if (p.status === 'hidden') { %><span class="cs-bd bad">🚫 Ocultado pelo administrador</span><% } %>
+        <% if (p.status === 'removed') { %><span class="cs-bd bad">🗑️ Removido pelo administrador</span><% } %>
+        <% if ((p.status === 'hidden' || p.status === 'removed') && p.reason) { %>
+          <div class="cs-reason">O administrador da plataforma <%= p.status === 'removed' ? 'removeu' : 'ocultou' %> este anúncio. Motivo: <%= p.reason %></div>
+        <% } %>
+        <div class="cs-act">
+          <a class="btn" href="/estudio/divulgacao/editar/<%= p._id %>">✏️ Editar</a>
+          <a class="btn" href="/d/<%= p._id %>" target="_blank" rel="noopener">👁️ Ver anúncio</a>
+          <% if (expired) { %><a class="btn primary" href="/estudio/divulgacao/renovar/<%= p._id %>">🔄 Renovar / Republicar</a><% } %>
+          <form method="post" action="/estudio/divulgacao/excluir/<%= p._id %>" onsubmit="return confirm('Apagar este anúncio de vez?')"><button class="btn" type="submit" style="border-color:#ef4444;color:#fca5a5">🗑️ Apagar</button></form>
+        </div>
+      </div>
+    </div>
+  <% }) %>
+</main>
+<script>
+(function () {
+  var c = document.getElementById('copyBtn'), i = document.getElementById('shareUrl');
+  if (c) c.addEventListener('click', function () {
+    i.select();
+    try { navigator.clipboard.writeText(i.value); } catch (e) { document.execCommand('copy'); }
+    c.textContent = 'Copiado ✓';
+    setTimeout(function () { c.textContent = 'Copiar'; }, 2000);
+  });
+  var s = document.getElementById('ps');
+  if (s) s.addEventListener('input', function () {
+    var t = s.value.trim().toLowerCase();
+    document.querySelectorAll('.cs-row').forEach(function (r) {
+      r.style.display = !t || r.getAttribute('data-name').indexOf(t) > -1 ? '' : 'none';
+    });
+  });
+})();
+</script>
+<%- include('partials/foot', { tab: 'studio' }) %>
