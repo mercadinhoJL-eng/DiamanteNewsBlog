@@ -13,7 +13,9 @@
 .al-cfg input,.al-cfg textarea{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit}
 </style>
 <main class="wrap">
-  <h1>📲 Liberações</h1>
+  <h1>👑 Painel Master</h1>
+  <%- include('partials/admin-nav', { area: 'liberacao' }) %>
+  <h2 class="sec">📲 Liberações — mensagem automática</h2>
   <p class="muted">Escolha os dias, toque em "Liberar e abrir WhatsApp" e a mensagem já abre pronta na conversa da pessoa. Só falta apertar enviar.</p>
   <% if (flash) { %><div class="notice"><%= flash %></div><% } %>
 

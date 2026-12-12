@@ -16,7 +16,9 @@
 .ac-lim input{width:90px}
 </style>
 <main class="wrap">
-  <h1>🛍️ Moderação do catálogo</h1>
+  <h1>👑 Painel Master</h1>
+  <%- include('partials/admin-nav', { area: 'catalogo' }) %>
+  <h2 class="sec">🛍️ Catálogo — Moderação</h2>
   <p class="muted">O robô só segura produtos suspeitos. Quem decide é você: aprovar, ocultar ou remover com motivo. O autor vê o aviso no Estúdio dele.</p>
   <% if (msg === 'ok') { %><div class="notice">Feito.</div><% } %>
   <% if (msg === 'limite') { %><div class="notice">Limite atualizado.</div><% } %>
