@@ -141,7 +141,7 @@ sub.post('/salvar', async (req, res, next) => {
     const category = PROMO_CATEGORIES.includes(rawCategory) ? rawCategory : 'Outros';
     const rawBadge = String(b.badge || '').trim();
     const badge = PROMO_BADGES.includes(rawBadge) ? rawBadge : '';
-    const description = String(b.description || '').trim().slice(0, 1500);
+    const description = String(b.description || '').trim().slice(0, 5000); // limite do texto do anúncio (igual ao formulário e ao modelo)
     const rawImage = cleanUrl(b.image);
 
     // Validade: vazio = sem validade, fica no ar até o dono apagar.
