@@ -49,6 +49,7 @@ router.post('/blog', requireWriter, async (req, res, next) => {
     u.blogName = name;
     u.blogBio = String(req.body.blogBio || '').trim().slice(0, 200);
     u.blogLogo = cleanUrl(req.body.blogLogo);
+    u.blogCover = cleanUrl(req.body.blogCover);
     u.blogWallpaper = cleanUrl(req.body.blogWallpaper);
     u.contactWhatsapp = wa;
     const b = req.body;

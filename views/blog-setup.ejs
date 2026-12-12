@@ -46,7 +46,11 @@
     <input type="file" accept="image/*" data-upload="blogLogo">
     <input type="url" id="blogLogo" name="blogLogo" value="<%= user.blogLogo %>" placeholder="ou cole o link da imagem">
 
-    <label>Papel de parede do seu blog</label>
+    <label>Foto de capa</label>
+    <input type="file" accept="image/*" data-upload="blogCover">
+    <input type="url" id="blogCover" name="blogCover" value="<%= user.blogCover || '' %>" placeholder="ou cole o link da imagem">
+
+    <label>Papel de parede de fundo</label>
     <input type="file" accept="image/*" data-upload="blogWallpaper">
     <input type="url" id="blogWallpaper" name="blogWallpaper" value="<%= user.blogWallpaper %>" placeholder="ou cole o link da imagem">
 
