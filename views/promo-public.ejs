@@ -1,0 +1,94 @@
+<%- include('partials/cx-top') %>
+<style>
+.cx-badge{position:absolute;right:8px;top:8px;background:#0e7490;color:#fff;font-style:normal;font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:999px}
+.cx-share{display:block;width:calc(100% - 20px);margin:0 10px 10px;padding:9px;border-radius:10px;border:1px solid var(--line,#22324f);background:var(--card2,#1a2b4d);color:inherit;font-weight:700;font-size:.9rem;cursor:pointer}
+.cx-item small{display:block;padding:0 10px 10px;color:var(--mut,#9fb0cf);font-size:.85rem;line-height:1.35}
+</style>
+<main class="cx-wrap" id="cxroot" data-slug="<%= blog.blogSlug %>" data-page="promo">
+  <% if (blog.blogWallpaper) { %><img class="cx-hero" src="<%= thumb(blog.blogWallpaper, 1000) %>" alt=""><% } %>
+  <section class="cx-head">
+    <% if (blog.blogLogo) { %><img class="cx-logo" src="<%= thumb(blog.blogLogo, 200) %>" alt=""><% } %>
+    <h1><%= blog.blogName %></h1>
+    <% if (blog.blogBio) { %><p><%= blog.blogBio %></p><% } %>
+    <% if (addressLine(blog)) { %><p>📍 <%= addressLine(blog) %></p><% } %>
+    <% if (blog.addrRef) { %><p>🧭 <%= blog.addrRef %></p><% } %>
+    <% if (mapsLink(blog)) { %><p><a href="<%= mapsLink(blog) %>" target="_blank" rel="noopener" style="text-decoration:underline">🗺️ Como chegar</a></p><% } %>
+    <% if (blog.contactWhatsapp) { %>
+      <p style="margin-top:10px"><a class="cx-btn" href="<%= waLink(blog.contactWhatsapp, 'Olá! Vi a sua divulgação no Diamante News.') %>" target="_blank" rel="noopener">💬 Falar no WhatsApp</a></p>
+    <% } %>
+  </section>
+
+  <% if (!total) { %>
+    <p class="cx-empty">Ainda não há anúncios aqui.</p>
+  <% } else { %>
+    <input class="cx-search" type="search" id="q" placeholder="🔍 Buscar anúncio" autocomplete="off">
+    <% if (groups.length > 1) { %>
+      <nav class="cx-chips">
+        <% groups.forEach((g, i) => { %><a href="#c<%= i %>"><%= g.name || 'Outros' %></a><% }) %>
+      </nav>
+    <% } %>
+    <% groups.forEach((g, i) => { %>
+      <section class="cx-sec" id="c<%= i %>">
+        <h2><%= g.name || 'Outros' %></h2>
+        <div class="cx-grid">
+          <% g.items.forEach(p => { %>
+            <div class="cx-item" data-name="<%= (p.title + ' ' + (p.description || '')).toLowerCase() %>">
+              <a class="cx-link" href="/d/<%= p._id %>">
+                <div class="cx-ph">
+                  <% if (p.image) { %><img loading="lazy" src="<%= thumb(p.image, 400) %>" alt="<%= p.title %>"><% } else { %>📣<% } %>
+                  <% if (p.badge) { %><i class="cx-badge"><%= p.badge %></i><% } %>
+                </div>
+                <b><%= p.title %></b>
+                <em><%= price(p.priceCents) %></em>
+                <% if (p.description) { %><small><%= p.description %></small><% } %>
+                <small>👁️ <%= p.views || 0 %> · 💬 <%= p.clicks || 0 %> cliques</small>
+              </a>
+              <a class="cx-btn" href="/d/<%= p._id %>/zap" style="display:block;text-align:center;margin:0 10px 8px">💬 Falar no WhatsApp</a>
+              <button type="button" class="cx-share" data-url="<%= siteUrl %>/d/<%= p._id %>">📤 Compartilhar anúncio</button>
+            </div>
+          <% }) %>
+        </div>
+      </section>
+    <% }) %>
+    <p class="cx-empty" id="none" style="display:none">Nenhum anúncio encontrado.</p>
+    <script>
+    (function () {
+      var q = document.getElementById('q');
+      if (q) q.addEventListener('input', function () {
+        var t = q.value.trim().toLowerCase(), any = false;
+        document.querySelectorAll('.cx-sec').forEach(function (sec) {
+          var seen = 0;
+          sec.querySelectorAll('.cx-item').forEach(function (it) {
+            var ok = !t || it.getAttribute('data-name').indexOf(t) > -1;
+            it.style.display = ok ? '' : 'none';
+            if (ok) seen++;
+          });
+          sec.style.display = seen ? '' : 'none';
+          if (seen) any = true;
+        });
+        document.getElementById('none').style.display = any ? 'none' : '';
+      });
+      // Compartilhar anúncio: copia o endereço estável daquele anúncio.
+      document.querySelectorAll('.cx-share').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var url = b.getAttribute('data-url');
+          function done() {
+            b.textContent = 'Link copiado ✓';
+            setTimeout(function () { b.textContent = '📤 Compartilhar anúncio'; }, 2000);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(done).catch(function () { fallback(); });
+          } else { fallback(); }
+          function fallback() {
+            var t = document.createElement('textarea');
+            t.value = url; document.body.appendChild(t); t.select();
+            try { document.execCommand('copy'); done(); } catch (e) {}
+            document.body.removeChild(t);
+          }
+        });
+      });
+    })();
+    </script>
+  <% } %>
+</main>
+<%- include('partials/cx-bottom') %>

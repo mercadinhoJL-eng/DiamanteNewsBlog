@@ -1,0 +1,153 @@
+<%- include('partials/head', { tab: 'studio' }) %>
+<main class="wrap narrow">
+  <h1><%= p && p._id ? '✏️ Editar anúncio' : '➕ Novo anúncio' %></h1>
+  <% if (user.role === 'admin') { %>
+    <p><a class="btn" href="/admin#vip">← Voltar ao Painel Master</a></p>
+    <div class="notice">⭐ Você está testando como VIP — tipo atual: <b><%= user.blogType %></b></div>
+  <% } %>
+  <% if (error) { %><div class="notice warn"><%= error %></div><% } %>
+  <% if (!cloud.name || !cloud.preset) { %><div class="notice warn">Envio de fotos não configurado no site (Cloudinary). Avise o administrador.</div><% } %>
+
+  <form method="post" action="/estudio/divulgacao/salvar" class="form" id="pform"
+        data-cloud="<%= cloud.name %>" data-preset="<%= cloud.preset %>">
+    <% if (p && p._id) { %><input type="hidden" name="id" value="<%= p._id %>"><% } %>
+
+    <label>Título do anúncio
+      <input type="text" name="title" maxlength="80" required value="<%= p ? p.title : '' %>" placeholder="Ex: Mutirão de limpeza no bairro">
+    </label>
+
+    <label>Texto do anúncio
+      <textarea name="description" rows="5" maxlength="1500" placeholder="Conte o que o visitante precisa saber: o que é, onde, quando, como participar"><%= p ? p.description : '' %></textarea>
+    </label>
+
+    <label>Categoria
+      <select name="category">
+        <option value=""<%= (!p || !p.category) ? ' selected' : '' %>>Escolha a categoria</option>
+        <% categories.forEach(c => { %><option value="<%= c %>"<%= (p && p.category === c) ? ' selected' : '' %>><%= c %></option><% }) %>
+        <% if (p && p.category && !categories.includes(p.category)) { %><option value="<%= p.category %>" selected><%= p.category %> (antiga)</option><% } %>
+      </select>
+    </label>
+
+    <label>Selo rápido no card (opcional)
+      <select name="badge">
+        <option value=""<%= (!p || !p.badge) ? ' selected' : '' %>>Sem selo</option>
+        <% badges.forEach(b => { %><option value="<%= b %>"<%= (p && p.badge === b) ? ' selected' : '' %>><%= b %></option><% }) %>
+      </select>
+    </label>
+    <small class="muted">O selo aparece no card do anúncio para o visitante achar rápido o que é.</small>
+
+    <label>Preço (deixe vazio para mostrar "Consulte")
+      <input type="text" name="price" inputmode="decimal" maxlength="14" value="<%= p ? priceInput(p.priceCents) : '' %>" placeholder="Ex: 25,90">
+    </label>
+
+    <div id="previa" style="display:<%= (p && p.image) ? '' : 'none' %>;margin-top:10px">
+      <img id="previaImg" src="<%= (p && p.image) ? p.image : '' %>" alt="" style="max-width:100%;border-radius:8px">
+    </div>
+    <div id="previaStat" class="muted" style="display:<%= (p && p.image) ? '' : 'none' %>;margin-top:6px;word-break:break-all"><% if (p && p.image && p.image.indexOf('res.cloudinary.com') !== -1) { %>✅ Foto no Cloudinary: <a href="<%= p.image %>" target="_blank" rel="noopener" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom"><%= p.image %></a><% } %></div>
+    <input type="hidden" id="promoImage" name="image" value="<%= (p && p.image) ? p.image : '' %>">
+
+    <div id="fotoManual" style="display:<%= (p && p.image) ? 'none' : '' %>">
+      <label>Foto do anúncio (opcional)
+        <input type="file" id="promoFile" accept="image/*">
+      </label>
+      <small class="muted" id="fotoStat">Envie a foto do anúncio aqui. A foto vai para o Cloudinary e aparece no card.</small>
+    </div>
+    <p id="trocarFoto" style="display:<%= (p && p.image) ? '' : 'none' %>;margin-top:6px"><a href="#" id="trocarFotoLink">Trocar foto</a></p>
+
+    <label>Data de validade (opcional)
+      <input type="datetime-local" name="expiresAt" value="<%= (p && p.expiresAt) ? toLocalInput(p.expiresAt) : '' %>">
+    </label>
+    <small class="muted">⏰ Como funciona a validade: se você colocar uma data, quando ela chegar o anúncio sai do ar sozinho e aparece como “Expirado” só para você no Estúdio — o visitante não vê mais. Depois você pode renovar com uma nova data sem refazer o anúncio. Se deixar vazio, o anúncio fica no ar até você apagar.</small>
+
+    <button class="btn primary" type="submit" id="psave">Salvar anúncio</button>
+    <a class="btn" href="/estudio">Cancelar</a>
+  </form>
+</main>
+<script>
+(function () {
+  var form = document.getElementById('pform');
+  var fileInput = document.getElementById('promoFile');
+  var imgInput = document.getElementById('promoImage');
+  var prev = document.getElementById('previa');
+  var prevImg = document.getElementById('previaImg');
+  var previaStat = document.getElementById('previaStat');
+  var fotoStat = document.getElementById('fotoStat');
+  var saveBtn = document.getElementById('psave');
+  var fotoManual = document.getElementById('fotoManual');
+  var trocarFoto = document.getElementById('trocarFoto');
+  var trocarFotoLink = document.getElementById('trocarFotoLink');
+  function shortUrl(u) { u = String(u || ''); return u.length > 48 ? u.slice(0, 48) + '…' : u; }
+  function cloudinaryLinkLine(el, url) {
+    el.textContent = '';
+    el.appendChild(document.createTextNode('✅ Foto no Cloudinary: '));
+    var a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = shortUrl(url);
+    a.style.cssText = 'display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom';
+    el.appendChild(a);
+  }
+  function mostrarFoto() {
+    if (fotoManual) fotoManual.style.display = 'none';
+    if (trocarFoto) trocarFoto.style.display = '';
+  }
+  if (trocarFotoLink) trocarFotoLink.addEventListener('click', function (e) {
+    e.preventDefault();
+    if (fotoManual) fotoManual.style.display = '';
+    if (trocarFoto) trocarFoto.style.display = 'none';
+    if (fileInput) fileInput.focus();
+  });
+  // Foto manual: mesmo modelo do catálogo e dos links — comprime no celular
+  // e envia para o Cloudinary pelo preset sem assinatura; a URL volta e fica
+  // guardada no campo escondido `image`, junto com o resto do formulário.
+  function compress(f) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      var u = URL.createObjectURL(f);
+      img.onload = function () {
+        var s = Math.min(1, 1280 / Math.max(img.width, img.height));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u);
+        c.toBlob(function (b) { b ? resolve(b) : reject(new Error('compress')); }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); reject(new Error('img')); };
+      img.src = u;
+    });
+  }
+  if (fileInput) fileInput.addEventListener('change', function () {
+    var f = fileInput.files && fileInput.files[0];
+    if (!f) return;
+    var cloud = form ? form.getAttribute('data-cloud') : '';
+    var preset = form ? form.getAttribute('data-preset') : '';
+    if (!cloud || !preset) {
+      if (fotoStat) fotoStat.textContent = 'Envio de fotos não configurado no site (Cloudinary). Avise o administrador.';
+      return;
+    }
+    if (fotoStat) fotoStat.textContent = '⏳ Enviando foto...';
+    if (saveBtn) saveBtn.disabled = true;
+    compress(f)
+      .then(function (blob) {
+        var fd = new FormData();
+        fd.append('file', blob, 'foto.jpg');
+        fd.append('upload_preset', preset);
+        return fetch('https://api.cloudinary.com/v1_1/' + cloud + '/image/upload', { method: 'POST', body: fd });
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.secure_url) throw new Error((j.error && j.error.message) || 'upload');
+        if (imgInput) imgInput.value = j.secure_url;
+        if (prevImg) prevImg.src = j.secure_url;
+        if (prev) prev.style.display = '';
+        if (previaStat) { cloudinaryLinkLine(previaStat, j.secure_url); previaStat.style.display = ''; }
+        if (fotoStat) cloudinaryLinkLine(fotoStat, j.secure_url);
+        mostrarFoto();
+      })
+      .catch(function () {
+        if (fotoStat) fotoStat.textContent = 'Não consegui enviar a foto. Tente de novo.';
+      })
+      .finally(function () { if (saveBtn) saveBtn.disabled = false; });
+  });
+})();
+</script>
+<%- include('partials/foot', { tab: 'studio' }) %>

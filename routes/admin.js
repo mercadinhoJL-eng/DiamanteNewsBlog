@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const Post = require('../models/Post');
 const Link = require('../models/Link');
+const Promo = require('../models/Promo');
 const { requireAdmin } = require('../middleware/auth');
 const { getSettings } = require('../utils/robot');
 const { fmtDate, uniqueSlug } = require('../utils/helpers');
@@ -24,7 +25,7 @@ function rank(u) {
 router.get('/', async (req, res, next) => {
   try {
     const now = new Date();
-    const [totalPosts, totalUsers, pendingUsers, pendingPosts, viewsAgg, settings, rawUsers, posts, links] =
+    const [totalPosts, totalUsers, pendingUsers, pendingPosts, viewsAgg, settings, rawUsers, posts, links, promos] =
       await Promise.all([
         Post.countDocuments(),
         User.countDocuments({ role: 'user' }),
@@ -34,7 +35,8 @@ router.get('/', async (req, res, next) => {
         getSettings(),
         User.find({ role: 'user' }).lean(),
         Post.find().sort({ createdAt: -1 }).limit(100).populate('author', 'blogName email'),
-        Link.find().sort({ createdAt: -1 }).limit(100).populate('owner', 'blogName email')
+        Link.find().sort({ createdAt: -1 }).limit(100).populate('owner', 'blogName email'),
+        Promo.find().sort({ createdAt: -1 }).limit(100).populate('owner', 'blogName email')
       ]);
 
     const users = rawUsers.map((u) => ({
@@ -58,7 +60,7 @@ router.get('/', async (req, res, next) => {
         totalPosts, totalUsers, pendingUsers, pendingPosts, expiring,
         totalViews: viewsAgg[0] ? viewsAgg[0].total : 0
       },
-      settings, users, posts, links, fmtDate, now,
+      settings, users, posts, links, promos, fmtDate, now,
       ok: String(req.query.ok || ''),
       erro: String(req.query.erro || '')
     });
@@ -68,8 +70,7 @@ router.get('/', async (req, res, next) => {
 // Entrada VIP — só admin (o router já usa requireAdmin).
 // Troca o tipo da PRÓPRIA conta da admin para testar os 4 tipos
 // (notícias, catálogo, links e divulgação) e abre o Estúdio.
-// Links e divulgação ainda não têm módulo de publicação:
-// escolher o tipo só salva o tipo na conta, para teste.
+// Os 4 tipos já têm módulo de publicação.
 router.post('/testar/:tipo', async (req, res, next) => {
   try {
     const t = getType(String(req.params.tipo || ''));
@@ -169,6 +170,26 @@ router.post('/link/:id', async (req, res, next) => {
     }
 
     res.redirect('/admin#links');
+  } catch (e) { next(e); }
+});
+
+// Controle dos anúncios de divulgação
+router.post('/promo/:id', async (req, res, next) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/admin#divulgacao');
+    const id = req.params.id;
+    const action = req.body.action;
+    const reason = String(req.body.reason || '').trim().slice(0, 300);
+
+    if (action === 'aprovar') {
+      await Promo.updateOne({ _id: id }, { status: 'published', reason: '', moderatedAt: new Date() });
+    } else if (action === 'ocultar') {
+      await Promo.updateOne({ _id: id }, { status: 'hidden', reason: reason || 'Ocultado pelo administrador da plataforma.', moderatedAt: new Date() });
+    } else if (action === 'excluir') {
+      await Promo.deleteOne({ _id: id });
+    }
+
+    res.redirect('/admin#divulgacao');
   } catch (e) { next(e); }
 });
 

@@ -1,0 +1,74 @@
+<%- include('partials/cx-top') %>
+<style>
+.pd-main{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:16px;background:var(--card2,#1a2b4d);display:block}
+.pd-price{font-size:1.5rem;font-weight:800;color:#5eead4;margin:4px 0}
+.pd-chip{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--card2,#1a2b4d);font-size:.8rem;color:var(--mut,#9fb0cf)}
+.pd-seal{display:inline-block;padding:3px 12px;border-radius:999px;background:#0e7490;color:#fff;font-size:.8rem;font-weight:700}
+.pd-desc{white-space:pre-line;line-height:1.55;margin:12px 0}
+.pd-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.pd-prev{background:#7c2d12;color:#fff;padding:10px 14px;border-radius:12px;margin-bottom:10px;font-size:.9rem}
+.pd-exp{color:var(--mut,#9fb0cf);font-size:.9rem;margin:6px 0}
+</style>
+<main class="cx-wrap">
+  <% if (preview) { %><div class="pd-prev">👁️ Pré-visualização. Este anúncio está com status: <b><%= preview %></b> e não aparece para o público.</div><% } %>
+  <p><a href="/divulgacao/<%= owner.blogSlug %>" style="color:inherit">← <%= owner.blogName %></a></p>
+
+  <% if (p.image) { %>
+    <img class="pd-main" src="<%= thumb(p.image, 900) %>" alt="<%= p.title %>">
+  <% } else { %>
+    <div class="pd-main" style="display:flex;align-items:center;justify-content:center;font-size:4rem">📣</div>
+  <% } %>
+
+  <h1 style="margin:10px 0 2px"><%= p.title %></h1>
+  <div class="pd-price"><%= price(p.priceCents) %></div>
+  <% if (p.category) { %><span class="pd-chip"><%= p.category %></span><% } %>
+  <% if (p.badge) { %> <span class="pd-seal">🏷️ <%= p.badge %></span><% } %>
+  <% if (p.expiresAt) { %><p class="pd-exp">⏰ <%= expired ? 'Validade encerrada em ' : 'Válido até ' %><%= fmtDate(p.expiresAt) %></p><% } %>
+  <% if (p.description) { %><div class="pd-desc"><%= p.description %></div><% } %>
+  <p class="pd-exp">👁️ <%= p.views || 0 %> visualizações · 💬 <%= p.clicks || 0 %> cliques no WhatsApp</p>
+
+  <div class="pd-actions">
+    <% if (canZap) { %><a class="cx-btn" href="/d/<%= p._id %>/zap" rel="nofollow">💬 Falar no WhatsApp</a><% } %>
+    <button type="button" class="cx-btn alt" id="shareBtn" data-url="<%= siteUrl %>/d/<%= p._id %>">📤 Compartilhar anúncio</button>
+    <a class="cx-btn alt" href="<%= shareWa %>" target="_blank" rel="noopener">📲 Enviar no WhatsApp</a>
+  </div>
+
+  <% if (others.length) { %>
+    <h2 style="margin-top:24px;font-size:1.05rem">Mais de <%= owner.blogName %></h2>
+    <div class="cx-grid">
+      <% others.forEach(o => { %>
+        <a class="cx-item" href="/d/<%= o._id %>">
+          <div class="cx-ph">
+            <% if (o.image) { %><img loading="lazy" src="<%= thumb(o.image, 400) %>" alt=""><% } else { %>📣<% } %>
+            <% if (o.badge) { %><i class="cx-badge" style="position:absolute;right:8px;top:8px;background:#0e7490;color:#fff;font-style:normal;font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:999px"><%= o.badge %></i><% } %>
+          </div>
+          <b><%= o.title %></b>
+          <em><%= price(o.priceCents) %></em>
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+</main>
+<script>
+(function () {
+  var b = document.getElementById('shareBtn');
+  if (!b) return;
+  b.addEventListener('click', function () {
+    var url = b.getAttribute('data-url');
+    function done() {
+      b.textContent = 'Link copiado ✓';
+      setTimeout(function () { b.textContent = '📤 Compartilhar anúncio'; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      var t = document.createElement('textarea');
+      t.value = url; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(t);
+    }
+  });
+})();
+</script>
+<%- include('partials/cx-bottom') %>

@@ -28,12 +28,16 @@ router.get('/termos/:tipo', (req, res, next) => {
 router.use('/estudio', require('./studioTypes'));
 router.use('/estudio', require('./catalogStudio'));
 router.use('/estudio', require('./linksStudio'));
+router.use('/estudio', require('./promoStudio'));
 
 // Catálogo público: /blog/:slug (só contas de catálogo) e /p/:id
 router.use(require('./catalogPublic'));
 
 // Lista pública de links: /links/:slug e saída /r/:id
 router.use(require('./linksPublic'));
+
+// Divulgação pública: /divulgacao/:slug, anúncio /d/:id e saída /d/:id/zap
+router.use(require('./promoPublic'));
 
 // Painel do dono
 router.use('/admin/liberacoes', require('./liberacoes'));
