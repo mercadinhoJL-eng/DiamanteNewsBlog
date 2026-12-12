@@ -1,5 +1,6 @@
 <%# Barrinha de áreas do Painel Master: um botão = uma tela só.
-    O botão da área aberta fica azul (classe "on"). Uso:
+    O botão da área aberta fica azul (classe "on") e a barrinha já abre
+    rolada até ele, para ela ver onde está sem arrastar para o lado. Uso:
     include('partials/admin-nav', { area: 'inicio' }) %>
 <nav class="subnav">
   <a href="/admin" class="<%= area === 'inicio' ? 'on' : '' %>">🏠 Início</a>
@@ -12,3 +13,20 @@
   <a href="/admin/financeiro" class="<%= area === 'financeiro' ? 'on' : '' %>">💰 Financeiro</a>
   <a href="/admin?aba=config" class="<%= area === 'config' ? 'on' : '' %>">⚙️ Config</a>
 </nav>
+<script>
+/* Barrinha do Painel Master: ao abrir uma área, rola sozinha até o botão
+   azul da área aberta (centralizado, com os vizinhos visíveis), para ela
+   ver onde está e chegar no próximo botão sem arrastar para o lado. */
+(function () {
+  var ativo = document.querySelector('.subnav a.on');
+  if (!ativo) return;
+  var barra = ativo.parentElement;
+  function centralizar() {
+    var r = ativo.getBoundingClientRect();
+    var b = barra.getBoundingClientRect();
+    barra.scrollLeft += (r.left - b.left) - (b.width - r.width) / 2;
+  }
+  centralizar();
+  window.addEventListener('load', centralizar);
+})();
+</script>
