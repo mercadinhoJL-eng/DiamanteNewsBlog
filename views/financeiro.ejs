@@ -12,9 +12,10 @@ const monthName = (k) => {
 };
 %>
 <main class="wrap admin">
-  <h1>💰 Financeiro</h1>
+  <h1>👑 Painel Master</h1>
+  <%- include('partials/admin-nav', { area: 'financeiro' }) %>
+  <h2 class="sec">💰 Financeiro</h2>
   <nav class="subnav">
-    <a href="/admin">← Painel</a>
     <a href="#registrar">Registrar pagamento</a>
     <a href="#historico">Histórico</a>
   </nav>

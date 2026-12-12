@@ -1,0 +1,14 @@
+<%# Barrinha de áreas do Painel Master: um botão = uma tela só.
+    O botão da área aberta fica azul (classe "on"). Uso:
+    include('partials/admin-nav', { area: 'inicio' }) %>
+<nav class="subnav">
+  <a href="/admin" class="<%= area === 'inicio' ? 'on' : '' %>">🏠 Início</a>
+  <a href="/admin?aba=liberacao" class="<%= area === 'liberacao' ? 'on' : '' %>">👥 Liberação</a>
+  <a href="/admin?aba=noticias" class="<%= area === 'noticias' ? 'on' : '' %>">📰 Notícias</a>
+  <a href="/admin/catalogo" class="<%= area === 'catalogo' ? 'on' : '' %>">🛍️ Catálogo</a>
+  <a href="/admin?aba=links" class="<%= area === 'links' ? 'on' : '' %>">🔗 Links</a>
+  <a href="/admin?aba=divulgacao" class="<%= area === 'divulgacao' ? 'on' : '' %>">📣 Divulgação</a>
+  <a href="/admin?aba=robo" class="<%= area === 'robo' ? 'on' : '' %>">🤖 Robô</a>
+  <a href="/admin/financeiro" class="<%= area === 'financeiro' ? 'on' : '' %>">💰 Financeiro</a>
+  <a href="/admin?aba=config" class="<%= area === 'config' ? 'on' : '' %>">⚙️ Config</a>
+</nav>

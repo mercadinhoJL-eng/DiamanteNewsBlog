@@ -13,21 +13,14 @@ const errMsg = {
 %>
 <main class="wrap admin">
   <h1>👑 Painel Master</h1>
-  <nav class="subnav">
-    <a href="#redatores">Redatores</a>
-    <a href="#vip">⭐ VIP</a>
-    <a href="#materias">Matérias</a>
-    <a href="#links">🔗 Links</a>
-    <a href="#divulgacao">📣 Divulgação</a>
-    <a href="#robo">Robô</a>
-    <a href="#config">⚙️ Config</a>
-    <a href="/admin/financeiro">💰 Financeiro</a>
-    <a href="/admin/liberacoes">📲 Liberações</a>
-    <a href="/admin/catalogo">🛍️ Catálogo</a>
-    <a href="/estudio/novo">➕ Matéria</a>
-  </nav>
+  <%- include('partials/admin-nav', { area: aba }) %>
 
-  <h2 id="vip" class="sec">⭐ Entrada VIP — Testar tipos</h2>
+  <% if (ok && okMsg[ok]) { %><div class="notice ok"><%= okMsg[ok] %></div><% } %>
+  <% if (erro && errMsg[erro]) { %><div class="notice warn"><%= errMsg[erro] %></div><% } %>
+
+  <% if (aba === 'inicio') { %>
+  <h2 class="sec">🏠 Início</h2>
+  <h2 class="sec">⭐ Entrada VIP — Testar tipos</h2>
   <p class="muted">Só você vê esta seção. Escolher um tipo muda <b>a sua conta</b> para teste e abre o Estúdio. Para trocar, volte aqui e escolha outro tipo.</p>
   <div class="row wrap">
     <form method="post" action="/admin/testar/news"><button class="btn primary">📰 Testar blog de notícias</button></form>
@@ -37,9 +30,6 @@ const errMsg = {
   </div>
   <p class="muted">Links e divulgação já têm módulo de publicação — ao escolher, você vai para o Estúdio e cadastra os grupos e os anúncios.</p>
 
-  <% if (ok && okMsg[ok]) { %><div class="notice ok"><%= okMsg[ok] %></div><% } %>
-  <% if (erro && errMsg[erro]) { %><div class="notice warn"><%= errMsg[erro] %></div><% } %>
-
   <div class="stats">
     <div class="stat"><b><%= stats.totalPosts %></b><span>Notícias</span></div>
     <div class="stat"><b><%= stats.totalUsers %></b><span>Redatores</span></div>
@@ -47,18 +37,22 @@ const errMsg = {
   </div>
 
   <% if (!settings.supportWhatsapp) { %>
-    <div class="notice warn">⚠️ Cadastre o seu WhatsApp de suporte em <a href="#config"><b>⚙️ Config</b></a>. Sem ele, os redatores não conseguem te chamar pelo site.</div>
+    <div class="notice warn">⚠️ Cadastre o seu WhatsApp de suporte em <a href="/admin?aba=config"><b>⚙️ Config</b></a>. Sem ele, os redatores não conseguem te chamar pelo site.</div>
   <% } %>
 
   <% if (stats.pendingUsers || stats.pendingPosts || stats.expiring) { %>
     <div class="notice warn">🔔
-      <% if (stats.pendingUsers) { %><%= stats.pendingUsers %> redator(es) aguardando liberação. <% } %>
-      <% if (stats.expiring) { %><%= stats.expiring %> acesso(s) vencido(s) ou vencendo em até 5 dias. <% } %>
-      <% if (stats.pendingPosts) { %><%= stats.pendingPosts %> matéria(s) em revisão.<% } %>
+      <% if (stats.pendingUsers) { %><a href="/admin?aba=liberacao"><b><%= stats.pendingUsers %> redator(es) aguardando liberação.</b></a> <% } %>
+      <% if (stats.expiring) { %><a href="/admin?aba=liberacao"><b><%= stats.expiring %> acesso(s) vencido(s) ou vencendo em até 5 dias.</b></a> <% } %>
+      <% if (stats.pendingPosts) { %><a href="/admin?aba=noticias"><b><%= stats.pendingPosts %> matéria(s) em revisão.</b></a><% } %>
     </div>
   <% } %>
 
-  <h2 id="redatores" class="sec">👥 Redatores</h2>
+  <% } %>
+
+  <% if (aba === 'liberacao') { %>
+  <h2 class="sec">👥 Liberação — Redatores</h2>
+  <p><a class="btn primary" href="/admin/liberacoes">📲 Liberar e abrir WhatsApp (mensagem automática)</a></p>
   <% if (!users.length) { %><p class="empty">Nenhum redator cadastrado ainda.</p><% } %>
   <% users.forEach(u => {
     const left = u.left;
@@ -133,7 +127,11 @@ const errMsg = {
     </div>
   <% }) %>
 
-  <h2 id="materias" class="sec">📰 Matérias (últimas 100)</h2>
+  <% } %>
+
+  <% if (aba === 'noticias') { %>
+  <h2 class="sec">📰 Notícias — Matérias (últimas 100)</h2>
+  <p><a class="btn primary" href="/estudio/novo">➕ Nova matéria</a></p>
   <% posts.forEach(p => { %>
     <form class="pcard" method="post" action="/admin/materia/<%= p._id %>">
       <b><%= p.featured ? '⭐ ' : '' %><%= p.title %></b>
@@ -153,7 +151,10 @@ const errMsg = {
     </form>
   <% }) %>
 
-  <h2 id="links" class="sec">🔗 Links (últimos 100)</h2>
+  <% } %>
+
+  <% if (aba === 'links') { %>
+  <h2 class="sec">🔗 Links (últimos 100)</h2>
   <% if (!links.length) { %><p class="empty">Nenhum link cadastrado ainda.</p><% } %>
   <% links.forEach(l => { %>
     <form class="pcard" method="post" action="/admin/link/<%= l._id %>">
@@ -171,7 +172,10 @@ const errMsg = {
     </form>
   <% }) %>
 
-  <h2 id="divulgacao" class="sec">📣 Divulgação (últimos 100)</h2>
+  <% } %>
+
+  <% if (aba === 'divulgacao') { %>
+  <h2 class="sec">📣 Divulgação (últimos 100)</h2>
   <% if (!promos.length) { %><p class="empty">Nenhum anúncio cadastrado ainda.</p><% } %>
   <% promos.forEach(p => { %>
     <form class="pcard" method="post" action="/admin/promo/<%= p._id %>">
@@ -189,7 +193,10 @@ const errMsg = {
     </form>
   <% }) %>
 
-  <h2 id="robo" class="sec">🤖 Robô Interno</h2>
+  <% } %>
+
+  <% if (aba === 'robo') { %>
+  <h2 class="sec">🤖 Robô Interno</h2>
   <form method="post" action="/admin/robo" class="form">
     <label class="check"><input type="checkbox" name="trendingEnabled" <%= settings.trendingEnabled ? 'checked' : '' %>> Auto-curadoria "Em Alta"</label>
     <label>Visualizações para entrar em destaque
@@ -203,7 +210,10 @@ const errMsg = {
     <button class="btn primary" type="submit">Salvar robô</button>
   </form>
 
-  <h2 id="config" class="sec">⚙️ Configurações do site</h2>
+  <% } %>
+
+  <% if (aba === 'config') { %>
+  <h2 class="sec">⚙️ Configurações do site</h2>
   <form method="post" action="/admin/config" class="form">
     <label>Seu WhatsApp de suporte (com DDD)
       <input type="tel" name="supportWhatsapp" value="<%= settings.supportWhatsapp || '' %>" placeholder="Ex: 71999998888">
@@ -214,5 +224,6 @@ const errMsg = {
     </label>
     <button class="btn primary" type="submit">Salvar configurações</button>
   </form>
+  <% } %>
 </main>
 <%- include('partials/foot', { tab: 'admin' }) %>

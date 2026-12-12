@@ -14,6 +14,11 @@ const { TERMS_VERSION, getType } = require('../utils/types');
 const router = express.Router();
 router.use(requireAdmin);
 
+// Áreas do Painel Master: cada botão da barrinha abre só a sua tela.
+// Catálogo e Financeiro são páginas próprias (/admin/catalogo e
+// /admin/financeiro) com a mesma barrinha; as outras vivem aqui, via ?aba=.
+const ABAS = ['inicio', 'liberacao', 'noticias', 'links', 'divulgacao', 'robo', 'config'];
+
 // Ordem da lista: pendentes, vencendo/vencidos, ativos, bloqueados
 function rank(u) {
   if (u.status === 'pending') return 0;
@@ -24,6 +29,7 @@ function rank(u) {
 
 router.get('/', async (req, res, next) => {
   try {
+    const aba = ABAS.includes(req.query.aba) ? req.query.aba : 'inicio';
     const now = new Date();
     const [totalPosts, totalUsers, pendingUsers, pendingPosts, viewsAgg, settings, rawUsers, posts, links, promos] =
       await Promise.all([
@@ -56,6 +62,7 @@ router.get('/', async (req, res, next) => {
 
     res.render('admin', {
       title: 'Painel Master',
+      aba,
       stats: {
         totalPosts, totalUsers, pendingUsers, pendingPosts, expiring,
         totalViews: viewsAgg[0] ? viewsAgg[0].total : 0
@@ -74,7 +81,7 @@ router.get('/', async (req, res, next) => {
 router.post('/testar/:tipo', async (req, res, next) => {
   try {
     const t = getType(String(req.params.tipo || ''));
-    if (!t) return res.redirect('/admin#vip');
+    if (!t) return res.redirect('/admin');
     const u = req.user;
     if (!u.blogName) {
       u.blogName = 'Diamante — Teste VIP';
@@ -92,9 +99,9 @@ router.post('/testar/:tipo', async (req, res, next) => {
 // Controle de acesso do redator
 router.post('/usuario/:id', async (req, res, next) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/admin#redatores');
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/admin?aba=liberacao');
     const u = await User.findById(req.params.id);
-    if (!u || u.role === 'admin') return res.redirect('/admin#redatores');
+    if (!u || u.role === 'admin') return res.redirect('/admin?aba=liberacao');
 
     const action = req.body.action;
     const now = new Date();
@@ -116,30 +123,30 @@ router.post('/usuario/:id', async (req, res, next) => {
       u.adminNote = String(req.body.note || '').slice(0, 300);
     } else if (action === 'senha') {
       const pw = String(req.body.newPassword || '');
-      if (pw.length < 6) return res.redirect('/admin?erro=senha#redatores');
+      if (pw.length < 6) return res.redirect('/admin?aba=liberacao&erro=senha');
       u.passwordHash = await bcrypt.hash(pw, 10);
       ok = 'senha';
     } else if (action === 'whatsapp') {
       const raw = String(req.body.phone || '').trim();
       const p = normalizePhone(raw);
-      if (raw && !p) return res.redirect('/admin?erro=zap#redatores');
+      if (raw && !p) return res.redirect('/admin?aba=liberacao&erro=zap');
       u.whatsapp = p;
       ok = 'zap';
     } else if (action === 'excluir') {
       await Post.deleteMany({ author: u._id });
       await User.deleteOne({ _id: u._id });
-      return res.redirect('/admin?ok=excluido#redatores');
+      return res.redirect('/admin?aba=liberacao&ok=excluido');
     }
 
     await u.save();
-    res.redirect('/admin' + (ok ? '?ok=' + ok : '') + '#redatores');
+    res.redirect('/admin?aba=liberacao' + (ok ? '&ok=' + ok : ''));
   } catch (e) { next(e); }
 });
 
 // Controle das matérias
 router.post('/materia/:id', async (req, res, next) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/admin#materias');
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/admin?aba=noticias');
     const id = req.params.id;
     const action = req.body.action;
 
@@ -149,14 +156,14 @@ router.post('/materia/:id', async (req, res, next) => {
     else if (action === 'aprovar') await Post.updateOne({ _id: id }, { status: 'published' });
     else if (action === 'excluir') await Post.deleteOne({ _id: id });
 
-    res.redirect('/admin#materias');
+    res.redirect('/admin?aba=noticias');
   } catch (e) { next(e); }
 });
 
 // Controle dos links
 router.post('/link/:id', async (req, res, next) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/admin#links');
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/admin?aba=links');
     const id = req.params.id;
     const action = req.body.action;
     const reason = String(req.body.reason || '').trim().slice(0, 300);
@@ -169,14 +176,14 @@ router.post('/link/:id', async (req, res, next) => {
       await Link.deleteOne({ _id: id });
     }
 
-    res.redirect('/admin#links');
+    res.redirect('/admin?aba=links');
   } catch (e) { next(e); }
 });
 
 // Controle dos anúncios de divulgação
 router.post('/promo/:id', async (req, res, next) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/admin#divulgacao');
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.redirect('/admin?aba=divulgacao');
     const id = req.params.id;
     const action = req.body.action;
     const reason = String(req.body.reason || '').trim().slice(0, 300);
@@ -189,7 +196,7 @@ router.post('/promo/:id', async (req, res, next) => {
       await Promo.deleteOne({ _id: id });
     }
 
-    res.redirect('/admin#divulgacao');
+    res.redirect('/admin?aba=divulgacao');
   } catch (e) { next(e); }
 });
 
@@ -207,7 +214,7 @@ router.post('/robo', async (req, res, next) => {
       .filter(Boolean)
       .slice(0, 200);
     await s.save();
-    res.redirect('/admin#robo');
+    res.redirect('/admin?aba=robo');
   } catch (e) { next(e); }
 });
 
@@ -217,12 +224,12 @@ router.post('/config', async (req, res, next) => {
     const s = await getSettings();
     const raw = String(req.body.supportWhatsapp || '').trim();
     const p = normalizePhone(raw);
-    if (raw && !p) return res.redirect('/admin?erro=zap#config');
+    if (raw && !p) return res.redirect('/admin?aba=config&erro=zap');
     s.supportWhatsapp = p;
     s.pixInfo = String(req.body.pixInfo || '').trim().slice(0, 300);
     await s.save();
     if (req.app.locals.supportCache) req.app.locals.supportCache.at = 0;
-    res.redirect('/admin?ok=config#config');
+    res.redirect('/admin?aba=config&ok=config');
   } catch (e) { next(e); }
 });
 
