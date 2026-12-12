@@ -6,7 +6,8 @@ const { hasAccess } = require('../middleware/auth');
 const { typeOf } = require('../utils/types');
 const { waLink } = require('../utils/whatsapp');
 const { thumb, price } = require('../utils/shop');
-const { fmtDate } = require('../utils/helpers');
+const { fmtDate, makeStoreShareText } = require('../utils/helpers');
+const { addressLine } = require('../utils/address');
 
 const router = express.Router();
 
@@ -49,15 +50,23 @@ router.get('/divulgacao/:slug', async (req, res, next) => {
       });
 
     const base = res.locals.siteUrl;
+    const profileUrl = base + '/divulgacao/' + owner.blogSlug;
+    // Compartilhar a loja inteira: título + preço dos 15 anúncios mais
+    // recentes; se tiver mais, a lista corta em 15 e avisa "e muito mais".
+    const shareItems = promos.slice(0, 15).map((p) => p.title + ' — ' + price(p.priceCents));
+    const shareLoja = 'https://wa.me/?text=' + encodeURIComponent(
+      makeStoreShareText(owner, profileUrl, shareItems, promos.length > 15, addressLine(owner))
+    );
     res.render('promo-public', {
       title: owner.blogName,
       blog: owner,
       groups,
       total: promos.length,
+      shareLoja,
       ogTitle: owner.blogName + ' • Divulgação',
       ogDesc: owner.blogBio || 'Veja os anúncios e avisos.',
       ogImage: owner.blogLogo ? thumb(owner.blogLogo, 800) : base + '/icons/icon-512.png',
-      ogUrl: base + '/divulgacao/' + owner.blogSlug
+      ogUrl: profileUrl
     });
   } catch (e) { next(e); }
 });

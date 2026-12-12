@@ -1,4 +1,11 @@
 <%- include('partials/head', { tab: 'portal' }) %>
+<style>
+/* Matérias 2 por 2 no celular, como a grade das outras lojas */
+.blog-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.blog-grid .card{margin-bottom:0}
+.blog-grid .cbody h3{font-size:1rem}
+.blog-grid .cfoot{flex-direction:column;align-items:flex-start;gap:6px}
+</style>
 <% if (blog.blogWallpaper) { %><img class="wallpaper" src="<%= blog.blogWallpaper %>" alt=""><% } %>
 <div class="wallpaper-shade"></div>
 <main class="wrap">
@@ -12,11 +19,15 @@
     <% if (blog.contactWhatsapp) { %>
       <a class="btn primary" href="<%= waLink(blog.contactWhatsapp, 'Olá! Vi o seu blog no Diamante News.') %>" target="_blank" rel="noopener">💬 Falar no WhatsApp</a>
     <% } %>
+    <p style="margin-top:10px"><a class="btn" href="<%= shareLoja %>" target="_blank" rel="noopener">📤 Compartilhar loja</a></p>
     <small>Publicado no Diamante News</small>
   </section>
-  <% if (!posts.length) { %><p class="empty">Este blog ainda não publicou matérias.</p><% } %>
+  <% if (!posts.length) { %><p class="empty">Este blog ainda não publicou matérias.</p><% } else { %>
+  <div class="blog-grid">
   <% posts.forEach(p => { %>
     <%- include('partials/card', { p: p, fmtDate: fmtDate }) %>
   <% }) %>
+  </div>
+  <% } %>
 </main>
 <%- include('partials/foot', { tab: 'portal' }) %>

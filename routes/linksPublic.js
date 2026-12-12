@@ -6,6 +6,8 @@ const { hasAccess } = require('../middleware/auth');
 const { typeOf } = require('../utils/types');
 const { waLink } = require('../utils/whatsapp');
 const { thumb } = require('../utils/shop');
+const { makeStoreShareText } = require('../utils/helpers');
+const { addressLine } = require('../utils/address');
 
 const router = express.Router();
 
@@ -44,15 +46,23 @@ router.get('/links/:slug', async (req, res, next) => {
       });
 
     const base = res.locals.siteUrl;
+    const profileUrl = base + '/links/' + owner.blogSlug;
+    // Compartilhar a loja inteira: os nomes dos temas, com a quantidade
+    // de grupos em cada um (não os 500 grupos); corta em 15 temas.
+    const shareItems = groups.slice(0, 15).map((g) => 'Links de ' + (g.name || 'Outros') + ' (' + g.items.length + ')');
+    const shareLoja = 'https://wa.me/?text=' + encodeURIComponent(
+      makeStoreShareText(owner, profileUrl, shareItems, groups.length > 15, addressLine(owner))
+    );
     res.render('links-public', {
       title: owner.blogName,
       blog: owner,
       groups,
       total: links.length,
+      shareLoja,
       ogTitle: owner.blogName + ' • Links',
       ogDesc: owner.blogBio || 'Veja os grupos de WhatsApp.',
       ogImage: owner.blogLogo ? thumb(owner.blogLogo, 800) : base + '/icons/icon-512.png',
-      ogUrl: base + '/links/' + owner.blogSlug
+      ogUrl: profileUrl
     });
   } catch (e) { next(e); }
 });
