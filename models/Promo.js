@@ -4,7 +4,7 @@ const promoSchema = new mongoose.Schema({
   owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   title: { type: String, required: true, trim: true },
   // texto do anúncio (pode ser longo: ação no bairro, mutirão, vaga...)
-  description: { type: String, default: '' },
+  description: { type: String, default: '', maxlength: 5000 },
   category: { type: String, default: '', trim: true },
   // selo rápido no card (opcional): Urgente, Promoção, Vaga, Ação / Comunidade
   badge: { type: String, default: '', trim: true },
