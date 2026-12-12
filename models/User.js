@@ -14,6 +14,9 @@ const userSchema = new mongoose.Schema({
   blogName: { type: String, trim: true, default: '' },
   blogSlug: { type: String, unique: true, sparse: true },
   blogLogo: { type: String, default: '' },
+  // foto de capa (banner no topo do perfil)
+  blogCover: { type: String, default: '' },
+  // papel de parede de fundo da loja/blog
   blogWallpaper: { type: String, default: '' },
   blogBio: { type: String, default: '' },
   // contato público do blog (diferente do WhatsApp privado usado com o administrador)

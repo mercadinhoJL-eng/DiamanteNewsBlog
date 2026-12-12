@@ -5,10 +5,14 @@
 .blog-grid .card{margin-bottom:0}
 .blog-grid .cbody h3{font-size:1rem}
 .blog-grid .cfoot{flex-direction:column;align-items:flex-start;gap:6px}
+/* Capa do perfil (banner no topo, igual à capa das outras lojas) */
+.blog-cover{display:block;width:100%;height:130px;object-fit:cover;border-radius:16px;margin-bottom:-36px}
+.blogheader{position:relative}
 </style>
 <% if (blog.blogWallpaper) { %><img class="wallpaper" src="<%= blog.blogWallpaper %>" alt=""><% } %>
 <div class="wallpaper-shade"></div>
 <main class="wrap">
+  <% if (blog.blogCover) { %><img class="blog-cover" src="<%= blog.blogCover %>" alt=""><% } %>
   <section class="blogheader">
     <% if (blog.blogLogo) { %><img class="logo" src="<%= blog.blogLogo %>" alt=""><% } %>
     <h1><%= blog.blogName %></h1>
