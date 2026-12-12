@@ -6,6 +6,8 @@ const { hasAccess } = require('../middleware/auth');
 const { typeOf } = require('../utils/types');
 const { waLink } = require('../utils/whatsapp');
 const { thumb, price } = require('../utils/shop');
+const { makeStoreShareText } = require('../utils/helpers');
+const { addressLine } = require('../utils/address');
 
 const router = express.Router();
 
@@ -50,16 +52,24 @@ router.get('/blog/:slug', async (req, res, next) => {
     const first = products.find((p) => p.images && p.images[0]);
     const img = owner.blogLogo || (first && first.images[0].url) || '';
     const base = res.locals.siteUrl;
+    const profileUrl = base + '/blog/' + owner.blogSlug;
+    // Compartilhar a loja inteira: nome + preço dos 15 produtos mais
+    // recentes; se tiver mais, a lista corta em 15 e avisa "e muito mais".
+    const shareItems = products.slice(0, 15).map((p) => p.name + ' — ' + price(p.priceCents));
+    const shareLoja = 'https://wa.me/?text=' + encodeURIComponent(
+      makeStoreShareText(owner, profileUrl, shareItems, products.length > 15, addressLine(owner))
+    );
     res.render('catalog-public', {
       title: owner.blogName,
       blog: owner,
       groups,
       total: products.length,
       ordersOn: !!owner.contactWhatsapp,
+      shareLoja,
       ogTitle: owner.blogName + ' • Catálogo',
       ogDesc: owner.blogBio || 'Veja os produtos e peça pelo WhatsApp.',
       ogImage: img ? thumb(img, 800) : base + '/icons/icon-512.png',
-      ogUrl: base + '/blog/' + owner.blogSlug
+      ogUrl: profileUrl
     });
   } catch (e) { next(e); }
 });

@@ -50,6 +50,40 @@ function makeShareText(post, blogName, url) {
   );
 }
 
+// Formata "5571999998888" -> "+55 (71) 99999-8888" (só para exibir)
+function formatPhone(d) {
+  const s = String(d || '').replace(/\D/g, '');
+  const m = s.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
+  if (m) return '+55 (' + m[1] + ') ' + m[2] + '-' + m[3];
+  return s;
+}
+
+function cleanLine(s, n) {
+  return String(s || '').replace(/[\r\n]+/g, ' ').trim().slice(0, n);
+}
+
+// Texto pronto para divulgar a LOJA INTEIRA no WhatsApp.
+// items: linhas prontas (no máximo 15); hasMore: true quando a lista
+// foi cortada (aí termina com "e muito mais"); address: endereço já
+// montado (addressLine). A foto na prévia do WhatsApp vem do og:image
+// da página do perfil (a logo da loja).
+function makeStoreShareText(blog, profileUrl, items, hasMore, address) {
+  const out = [];
+  out.push('🏪 *' + cleanLine(blog.blogName || 'Loja', 80) + '*');
+  if (blog.blogBio) out.push(cleanLine(blog.blogBio, 200));
+  if (address) out.push('📍 ' + cleanLine(address, 200));
+  if (blog.contactWhatsapp) out.push('💬 WhatsApp: ' + formatPhone(blog.contactWhatsapp));
+  if (items && items.length) {
+    out.push('');
+    out.push('*Confira:*');
+    items.forEach((it) => out.push('• ' + cleanLine(it, 120)));
+    if (hasMore) out.push('🛍️ e muito mais 👇');
+  }
+  out.push('');
+  out.push('Venha conferir! 👉 ' + profileUrl);
+  return out.join('\n');
+}
+
 function fmtDate(d) {
   return new Date(d).toLocaleString('pt-BR', {
     timeZone: 'America/Bahia',
@@ -58,4 +92,4 @@ function fmtDate(d) {
   });
 }
 
-module.exports = { CATEGORIES, EMOJI, slugify, uniqueSlug, makeSummary, makeShareText, fmtDate };
+module.exports = { CATEGORIES, EMOJI, slugify, uniqueSlug, makeSummary, makeShareText, formatPhone, makeStoreShareText, fmtDate };

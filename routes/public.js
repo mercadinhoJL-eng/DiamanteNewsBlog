@@ -2,7 +2,8 @@ const express = require('express');
 const User = require('../models/User');
 const Post = require('../models/Post');
 const { getSettings, publishDue } = require('../utils/robot');
-const { CATEGORIES, makeShareText, fmtDate } = require('../utils/helpers');
+const { CATEGORIES, makeShareText, makeStoreShareText, fmtDate } = require('../utils/helpers');
+const { addressLine } = require('../utils/address');
 const { hasAccess } = require('../middleware/auth');
 const { videoEmbed } = require('../utils/media');
 
@@ -126,9 +127,19 @@ router.get('/blog/:slug', async (req, res, next) => {
       .limit(50)
       .populate('author', AUTHOR_FIELDS);
 
+    const base = res.locals.siteUrl;
+    const profileUrl = base + '/blog/' + blog.blogSlug;
+    // Compartilhar a loja inteira: os títulos das 15 matérias mais
+    // recentes; se tiver mais, a lista corta em 15 e avisa "e muito mais".
+    const shareItems = posts.slice(0, 15).map((p) => p.title);
+    const shareLoja = 'https://wa.me/?text=' + encodeURIComponent(
+      makeStoreShareText(blog, profileUrl, shareItems, posts.length > 15, addressLine(blog))
+    );
+
     res.render('blog', {
       title: blog.blogName,
       blog, posts, fmtDate,
+      shareLoja,
       ogTitle: blog.blogName + ' • Diamante News',
       ogDescription: blog.blogBio || 'Notícias de ' + blog.blogName,
       ogImage: blog.blogLogo || ''
