@@ -10,9 +10,14 @@
 .pd-desc{white-space:pre-line;line-height:1.55;margin:12px 0}
 .pd-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
 .pd-sold{display:inline-block;background:#ef4444;color:#fff;font-weight:700;padding:5px 14px;border-radius:999px}
+.pd-add{background:var(--card,#13203a);border:1px solid var(--line,#22324f);border-radius:14px;padding:12px;margin:14px 0;display:grid;gap:10px}
+.pd-qty{display:flex;align-items:center;gap:14px}
+.pd-qty button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line,#22324f);background:var(--card2,#1a2b4d);color:inherit;font-size:1.3rem;cursor:pointer}
+.pd-qty span{font-size:1.2rem;font-weight:700;min-width:24px;text-align:center}
+.pd-add input{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid var(--line,#22324f);background:var(--card2,#1a2b4d);color:inherit}
 .pd-prev{background:#7c2d12;color:#fff;padding:10px 14px;border-radius:12px;margin-bottom:10px;font-size:.9rem}
 </style>
-<main class="cx-wrap">
+<main class="cx-wrap" id="cxroot" data-slug="<%= owner.blogSlug %>" data-page="product" data-orders="<%= canOrder ? '1' : '0' %>">
   <% if (preview) { %><div class="pd-prev">👁️ Pré-visualização do administrador. Este produto está com status: <b><%= preview %></b> e não aparece para o público.</div><% } %>
   <p><a href="/blog/<%= owner.blogSlug %>" style="color:inherit">← <%= owner.blogName %></a></p>
 
@@ -33,11 +38,21 @@
   <h1 style="margin:10px 0 2px"><%= p.name %></h1>
   <div class="pd-price"><%= price(p.priceCents) %></div>
   <% if (p.category) { %><span class="pd-chip"><%= p.category %></span><% } %>
+  <% if (p.isCombo) { %> <span class="pd-chip" style="background:#f59e0b;color:#1c1100;font-weight:700">🎁 Combo</span><% } %>
   <% if (!p.available) { %> <span class="pd-sold">Esgotado</span><% } %>
   <% if (p.description) { %><div class="pd-desc"><%= p.description %></div><% } %>
 
+  <% if (canOrder) { %>
+    <div class="pd-add">
+      <div class="pd-qty">
+        <button type="button" id="qMinus">−</button><span id="qVal">1</span><button type="button" id="qPlus">+</button>
+      </div>
+      <input type="text" id="qNote" maxlength="100" placeholder="Observação (ex: sem cebola)">
+      <button type="button" class="cx-btn" id="addBtn" data-id="<%= p._id %>" data-name="<%= p.name %>" data-price="<%= p.priceCents == null ? '' : p.priceCents %>">🛒 Adicionar ao pedido</button>
+    </div>
+  <% } %>
   <div class="pd-actions">
-    <% if (canOrder) { %><a class="cx-btn" href="/p/<%= p._id %>/pedir" rel="nofollow">💬 Pedir pelo WhatsApp</a><% } %>
+    <% if (canOrder) { %><a class="cx-btn alt" href="/p/<%= p._id %>/pedir" rel="nofollow">⚡ Pedir só este</a><% } %>
     <a class="cx-btn alt" href="<%= shareWa %>" target="_blank" rel="noopener">📤 Compartilhar</a>
   </div>
 
@@ -48,7 +63,7 @@
         <a class="cx-item" href="/p/<%= o._id %>">
           <div class="cx-ph">
             <% if (o.images && o.images[0]) { %><img loading="lazy" src="<%= thumb(o.images[0].url, 400) %>" alt=""><% } else { %>🛍️<% } %>
-            <% if (!o.available) { %><i class="cx-sold">Esgotado</i><% } %>
+            <% if (!o.available) { %><i class="cx-sold">Esgotado</i><% } else if (o.isCombo) { %><i class="cx-combo">🎁 COMBO</i><% } %>
           </div>
           <b><%= o.name %></b>
           <em><%= price(o.priceCents) %></em>
@@ -70,4 +85,9 @@
   });
 })();
 </script>
+<% if (canOrder) { %>
+  <a id="cartbar" class="cx-bar" href="/blog/<%= owner.blogSlug %>/pedido"><span>🛒 <span class="cb-n"></span></span><span class="cb-t"></span><span>Ver pedido ›</span></a>
+<% } %>
+<div class="cx-toast" id="toast"></div>
+<script src="/js/cart.js"></script>
 <%- include('partials/cx-bottom') %>
