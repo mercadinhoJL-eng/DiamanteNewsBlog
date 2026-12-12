@@ -4,8 +4,10 @@
 .cx-share{display:block;width:calc(100% - 20px);margin:0 10px 10px;padding:9px;border-radius:10px;border:1px solid var(--line,#22324f);background:var(--card2,#1a2b4d);color:inherit;font-weight:700;font-size:.9rem;cursor:pointer}
 .cx-item small{display:block;padding:0 10px 10px;color:var(--mut,#9fb0cf);font-size:.85rem;line-height:1.35}
 </style>
-<main class="cx-wrap" id="cxroot" data-slug="<%= blog.blogSlug %>" data-page="promo">
-  <% if (blog.blogWallpaper) { %><img class="cx-hero" src="<%= thumb(blog.blogWallpaper, 1000) %>" alt=""><% } %>
+<% if (blog.blogWallpaper) { %><img class="wallpaper" src="<%= thumb(blog.blogWallpaper, 1000) %>" alt=""><% } %>
+<div class="wallpaper-shade"></div>
+<main class="cx-wrap cx-store" id="cxroot" data-slug="<%= blog.blogSlug %>" data-page="promo">
+  <% if (blog.blogCover) { %><img class="cx-hero" src="<%= thumb(blog.blogCover, 1000) %>" alt=""><% } %>
   <section class="cx-head">
     <% if (blog.blogLogo) { %><img class="cx-logo" src="<%= thumb(blog.blogLogo, 200) %>" alt=""><% } %>
     <h1><%= blog.blogName %></h1>

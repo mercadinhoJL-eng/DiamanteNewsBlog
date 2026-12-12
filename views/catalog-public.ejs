@@ -1,6 +1,8 @@
 <%- include('partials/cx-top') %>
-<main class="cx-wrap" id="cxroot" data-slug="<%= blog.blogSlug %>" data-page="catalog" data-orders="<%= ordersOn ? '1' : '0' %>">
-  <% if (blog.blogWallpaper) { %><img class="cx-hero" src="<%= thumb(blog.blogWallpaper, 1000) %>" alt=""><% } %>
+<% if (blog.blogWallpaper) { %><img class="wallpaper" src="<%= thumb(blog.blogWallpaper, 1000) %>" alt=""><% } %>
+<div class="wallpaper-shade"></div>
+<main class="cx-wrap cx-store" id="cxroot" data-slug="<%= blog.blogSlug %>" data-page="catalog" data-orders="<%= ordersOn ? '1' : '0' %>">
+  <% if (blog.blogCover) { %><img class="cx-hero" src="<%= thumb(blog.blogCover, 1000) %>" alt=""><% } %>
   <section class="cx-head">
     <% if (blog.blogLogo) { %><img class="cx-logo" src="<%= thumb(blog.blogLogo, 200) %>" alt=""><% } %>
     <h1><%= blog.blogName %></h1>
