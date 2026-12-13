@@ -130,3 +130,5 @@ textarea{resize:vertical}
 
 .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .thumbs img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px solid var(--line)}
+/* Descrição do perfil (até 500 letras): quebra linha e palavra longa sem estourar a tela */
+.perfil-bio{white-space:pre-line;overflow-wrap:anywhere}
