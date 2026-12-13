@@ -10,11 +10,13 @@
   <% if (blog.blogCover) { %><img class="cx-hero" src="<%= thumb(blog.blogCover, 1000) %>" alt=""><% } %>
   <section class="cx-head">
     <% if (blog.blogLogo) { %><img class="cx-logo" src="<%= thumb(blog.blogLogo, 200) %>" alt=""><% } %>
-    <h1><%= blog.blogName %></h1>
-    <% if (blog.blogBio) { %><p><%= blog.blogBio %></p><% } %>
-    <% if (addressLine(blog)) { %><p>📍 <%= addressLine(blog) %></p><% } %>
-    <% if (blog.addrRef) { %><p>🧭 <%= blog.addrRef %></p><% } %>
-    <% if (mapsLink(blog)) { %><p><a href="<%= mapsLink(blog) %>" target="_blank" rel="noopener" style="text-decoration:underline">🗺️ Como chegar</a></p><% } %>
+    <% const corNome = /^#[0-9a-fA-F]{6}$/.test(blog.profileNameColor || '') ? blog.profileNameColor : ''; %>
+    <% const corTexto = /^#[0-9a-fA-F]{6}$/.test(blog.profileTextColor || '') ? blog.profileTextColor : ''; %>
+    <h1<% if (corNome) { %> style="color:<%= corNome %>"<% } %>><%= blog.blogName %></h1>
+    <% if (blog.blogBio) { %><p<% if (corTexto) { %> style="color:<%= corTexto %>"<% } %>><%= blog.blogBio %></p><% } %>
+    <% if (addressLine(blog)) { %><p<% if (corTexto) { %> style="color:<%= corTexto %>"<% } %>>📍 <%= addressLine(blog) %></p><% } %>
+    <% if (blog.addrRef) { %><p<% if (corTexto) { %> style="color:<%= corTexto %>"<% } %>>🧭 <%= blog.addrRef %></p><% } %>
+    <% if (mapsLink(blog)) { %><p<% if (corTexto) { %> style="color:<%= corTexto %>"<% } %>><a href="<%= mapsLink(blog) %>" target="_blank" rel="noopener" style="text-decoration:underline">🗺️ Como chegar</a></p><% } %>
     <% if (blog.contactWhatsapp) { %>
       <p style="margin-top:10px"><a class="cx-btn" href="<%= waLink(blog.contactWhatsapp, 'Olá! Vi a sua divulgação no Diamante News.') %>" target="_blank" rel="noopener">💬 Falar no WhatsApp</a></p>
     <% } %>

@@ -19,6 +19,9 @@ const userSchema = new mongoose.Schema({
   // papel de parede de fundo da loja/blog
   blogWallpaper: { type: String, default: '' },
   blogBio: { type: String, default: '' },
+  // cores das letras do perfil público ('' = cor padrão do site)
+  profileNameColor: { type: String, default: '' },
+  profileTextColor: { type: String, default: '' },
   // contato público do blog (diferente do WhatsApp privado usado com o administrador)
   contactWhatsapp: { type: String, default: '' },
   // endereço do negócio (campos separados)

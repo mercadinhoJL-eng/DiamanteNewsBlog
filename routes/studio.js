@@ -9,6 +9,7 @@ const { parseUrls, cleanUrl, toLocalInput, fromLocalInput } = require('../utils/
 const { normalizePhone } = require('../utils/whatsapp');
 const { getType } = require('../utils/types');
 const { UFS } = require('../utils/address');
+const { cleanColor } = require('../utils/colors');
 
 const router = express.Router();
 
@@ -48,6 +49,9 @@ router.post('/blog', requireWriter, async (req, res, next) => {
     }
     u.blogName = name;
     u.blogBio = String(req.body.blogBio || '').trim().slice(0, 200);
+    // cores das letras do perfil: só #RRGGBB, senão volta ao padrão do site
+    u.profileNameColor = cleanColor(req.body.profileNameColor);
+    u.profileTextColor = cleanColor(req.body.profileTextColor);
     u.blogLogo = cleanUrl(req.body.blogLogo);
     u.blogCover = cleanUrl(req.body.blogCover);
     u.blogWallpaper = cleanUrl(req.body.blogWallpaper);
