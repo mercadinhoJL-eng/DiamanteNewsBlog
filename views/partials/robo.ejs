@@ -1,7 +1,9 @@
 <!-- Robô tutorial do Diamante News. Para mudar as falas, edite a lista TELAS. -->
 <style>
 #robo,#robo *{box-sizing:border-box;margin:0;padding:0;font-family:Roboto,Arial,sans-serif}
-#robo-btn{position:fixed;right:8px;bottom:88px;width:56px;height:56px;border-radius:50%;border:2px solid #1f9bff;background:#06184c;box-shadow:0 0 14px #0a7bff;z-index:9000;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#robo-btn{position:fixed;right:8px;bottom:88px;width:56px;height:56px;border-radius:50%;border:2px solid #1f9bff;background:#06184c;box-shadow:0 0 14px #0a7bff;z-index:9000;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#robo-btn img{pointer-events:none}
+#robo-btn.robo-arrastando{animation:none;cursor:grabbing;box-shadow:0 0 22px #0a7bff}
 #robo-btn img{max-width:44px;max-height:48px;animation:robo-flutua 2.6s ease-in-out infinite}
 #robo-caixa{position:fixed;left:10px;right:10px;max-width:440px;margin:0 auto;z-index:9002;display:none;align-items:flex-end;gap:6px}
 #robo-caixa>img{width:78px;height:112px;object-fit:contain;object-position:bottom;animation:robo-flutua 2.6s ease-in-out infinite;filter:drop-shadow(0 4px 8px rgba(10,99,232,.45))}
@@ -173,7 +175,7 @@
     mostrar();
   }
 
-  $('#robo-btn').onclick = function () { abrir(false); };
+  $('#robo-btn').onclick = function () { if (Date.now() - arrastouEm < 400) return; abrir(false); };
   $('#robo-fechar').onclick = fechar;
   $('#robo-nunca').onclick = function () { guardar('nao', '1'); fechar(); };
   $('#robo-prox').onclick = function () { if (++i < passos.length) mostrar(); else fechar(); };
@@ -185,6 +187,63 @@
   document.addEventListener('click', function (e) {
     if (e.target.closest('#abrir-cadastro,#abrir-login')) setTimeout(function () { fechar(); abrir(true); }, 100);
   });
+  // ---- botão arrastável: segurar e levar para onde quiser ----
+  var arrastouEm = 0;
+  (function () {
+    var btn = $('#robo-btn');
+    var MARGEM = 4, LIMIAR = 6;
+    function limitar(x, y) {
+      var w = btn.offsetWidth || 56, h = btn.offsetHeight || 56;
+      return {
+        x: Math.max(MARGEM, Math.min(x, innerWidth - w - MARGEM)),
+        y: Math.max(MARGEM, Math.min(y, innerHeight - h - MARGEM))
+      };
+    }
+    function aplicar(x, y) {
+      var p = limitar(x, y);
+      btn.style.left = p.x + 'px';
+      btn.style.top = p.y + 'px';
+      btn.style.right = 'auto';
+      btn.style.bottom = 'auto';
+      return p;
+    }
+    // restaura a posição guardada (se houver)
+    try {
+      var salvo = JSON.parse(ler('pos') || 'null');
+      if (salvo && isFinite(salvo.x) && isFinite(salvo.y)) aplicar(salvo.x, salvo.y);
+    } catch (e) {}
+    // se a tela mudar de tamanho, recoloca o botão dentro dos limites
+    addEventListener('resize', function () {
+      if (btn.style.left) aplicar(parseFloat(btn.style.left), parseFloat(btn.style.top));
+    });
+    var ativo = null;
+    btn.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      var r = btn.getBoundingClientRect();
+      ativo = { id: e.pointerId, px: e.clientX, py: e.clientY, x: r.left, y: r.top, mexeu: false };
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    btn.addEventListener('pointermove', function (e) {
+      if (!ativo || e.pointerId !== ativo.id) return;
+      var dx = e.clientX - ativo.px, dy = e.clientY - ativo.py;
+      if (!ativo.mexeu && Math.hypot(dx, dy) < LIMIAR) return;
+      if (!ativo.mexeu) { ativo.mexeu = true; btn.classList.add('robo-arrastando'); }
+      e.preventDefault();
+      aplicar(ativo.x + dx, ativo.y + dy);
+    });
+    function soltar(e) {
+      if (!ativo || e.pointerId !== ativo.id) return;
+      if (ativo.mexeu) {
+        btn.classList.remove('robo-arrastando');
+        arrastouEm = Date.now(); // o clique que vem logo depois não abre o balão
+        guardar('pos', JSON.stringify({ x: parseFloat(btn.style.left), y: parseFloat(btn.style.top) }));
+      }
+      ativo = null;
+    }
+    btn.addEventListener('pointerup', soltar);
+    btn.addEventListener('pointercancel', soltar);
+  })();
+
   setTimeout(function () { abrir(true); }, 500);
 })();
 </script>
