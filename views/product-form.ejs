@@ -9,6 +9,10 @@
 .pf-img .b button{padding:5px 10px;font-size:.8rem;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit}
 .pf-up{opacity:.7;font-size:.9rem}
 .pf-cover{display:inline-block;background:#14532d;color:#fff;font-size:.7rem;padding:2px 8px;border-radius:999px;font-weight:700}
+.pf-cats{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 6px}
+.pf-cat{padding:9px 13px;font-size:.95rem;line-height:1.2;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:inherit;cursor:pointer;max-width:100%}
+.pf-cat.on{background:#0284c7;color:#fff;border-color:#38bdf8;font-weight:700;box-shadow:0 0 0 2px rgba(56,189,248,.45)}
+.pf-cats-hint{opacity:.75;font-size:.88rem;margin:0 0 4px}
 </style>
 <main class="wrap narrow">
   <h1><%= p && p._id ? '✏️ Editar produto' : '➕ Novo produto' %></h1>
@@ -28,8 +32,23 @@
     </label>
 
     <label>Categoria (ex: Pizzas, Bebidas, Sobremesas)
-      <input type="text" name="category" maxlength="40" list="cats" value="<%= p ? p.category : '' %>" placeholder="Escreva ou escolha">
+      <input type="text" name="category" id="pcat" maxlength="40" list="cats" value="<%= p ? p.category : '' %>" placeholder="Toque numa categoria abaixo ou escreva a sua">
     </label>
+    <%
+      const readyCats = [
+        ['🍕', 'Pizzas'], ['🍔', 'Lanches'], ['🥤', 'Bebidas'], ['🍰', 'Sobremesas'],
+        ['🛒', 'Mercado'], ['👕', 'Vestuário'], ['👟', 'Calçados'], ['💄', 'Beleza'],
+        ['📱', 'Eletrônicos'], ['🏠', 'Casa e Decoração'], ['🎁', 'Presentes'], ['🧸', 'Brinquedos'],
+        ['🐶', 'Pet'], ['💊', 'Saúde'], ['🔧', 'Serviços'], ['📦', 'Outros']
+      ];
+      const readyNames = readyCats.map((c) => c[1].toLowerCase());
+      const extraCats = (categories || []).filter((c) => c && !readyNames.includes(String(c).trim().toLowerCase()));
+    %>
+    <p class="pf-cats-hint">Toque numa categoria pronta ou escreva a sua no campo acima:</p>
+    <div class="pf-cats" id="pcats">
+      <% readyCats.forEach((c) => { %><button type="button" class="pf-cat" data-cat="<%= c[1] %>" aria-pressed="false"><%= c[0] %> <%= c[1] %></button><% }) %>
+      <% extraCats.forEach((c) => { %><button type="button" class="pf-cat" data-cat="<%= c %>" aria-pressed="false"><%= c %></button><% }) %>
+    </div>
     <datalist id="cats"><% categories.forEach(c => { %><option value="<%= c %>"><% }) %></datalist>
 
     <label>Descrição (ingredientes, tamanho, detalhes)
@@ -56,5 +75,28 @@
     <a class="btn" href="/estudio">Cancelar</a>
   </form>
 </main>
+<script>
+(function () {
+  var input = document.getElementById('pcat');
+  if (!input) return;
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.pf-cat'));
+  function sync() {
+    var v = input.value.trim().toLowerCase();
+    chips.forEach(function (ch) {
+      var on = v !== '' && ch.getAttribute('data-cat').trim().toLowerCase() === v;
+      ch.classList.toggle('on', on);
+      ch.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  chips.forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      input.value = ch.getAttribute('data-cat');
+      sync();
+    });
+  });
+  input.addEventListener('input', sync);
+  sync();
+})();
+</script>
 <script src="/js/product.js"></script>
 <%- include('partials/foot', { tab: 'studio' }) %>
