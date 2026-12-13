@@ -6,14 +6,14 @@
 
   <form method="post" action="/estudio/blog" class="form">
     <label>Nome do seu blog / negócio
-      <input type="text" name="blogName" maxlength="50" required value="<%= user.blogName %>" placeholder="Ex: Pizzaria do Zé">
+      <input type="text" name="blogName" maxlength="50" required value="<%= profile.blogName %>" placeholder="Ex: Pizzaria do Zé">
     </label>
     <label>Descrição (opcional)
-      <textarea name="blogBio" rows="4" maxlength="500" placeholder="Ex: Tudo que acontece na nossa região"><%= user.blogBio %></textarea>
+      <textarea name="blogBio" rows="4" maxlength="500" placeholder="Ex: Tudo que acontece na nossa região"><%= profile.blogBio %></textarea>
     </label>
 
     <label>WhatsApp para contato (aparece no seu blog)
-      <input type="tel" name="contactWhatsapp" inputmode="tel" value="<%= user.contactWhatsapp || '' %>" placeholder="Ex: 71999998888">
+      <input type="tel" name="contactWhatsapp" inputmode="tel" value="<%= profile.contactWhatsapp || '' %>" placeholder="Ex: 71999998888">
     </label>
     <small class="muted">Quem abrir seu blog verá um botão para falar com você. Deixe vazio se não quiser mostrar. Você pode trocar quando quiser.</small>
 
@@ -23,39 +23,39 @@
     <label>Estado (opcional)
       <select name="addrState">
         <option value="">Escolha o estado</option>
-        <% UFS.forEach(uf => { %><option value="<%= uf %>" <%= user.addrState === uf ? 'selected' : '' %>><%= uf %></option><% }) %>
+        <% UFS.forEach(uf => { %><option value="<%= uf %>" <%= profile.addrState === uf ? 'selected' : '' %>><%= uf %></option><% }) %>
       </select>
     </label>
     <label>Cidade (opcional)
-      <input type="text" name="city" maxlength="60" value="<%= user.city || '' %>" placeholder="Ex: Muritiba">
+      <input type="text" name="city" maxlength="60" value="<%= profile.city || '' %>" placeholder="Ex: Muritiba">
     </label>
     <label>Bairro (opcional)
-      <input type="text" name="addrNeighborhood" maxlength="60" value="<%= user.addrNeighborhood || '' %>" placeholder="Ex: Santana">
+      <input type="text" name="addrNeighborhood" maxlength="60" value="<%= profile.addrNeighborhood || '' %>" placeholder="Ex: Santana">
     </label>
     <label>Rua (opcional)
-      <input type="text" name="addrStreet" maxlength="80" value="<%= user.addrStreet || '' %>" placeholder="Ex: Rua Reginaldo Pires dos Santos">
+      <input type="text" name="addrStreet" maxlength="80" value="<%= profile.addrStreet || '' %>" placeholder="Ex: Rua Reginaldo Pires dos Santos">
     </label>
     <label>Número da casa ou do estabelecimento (opcional)
-      <input type="text" name="addrNumber" maxlength="20" value="<%= user.addrNumber || '' %>" placeholder="Ex: 125 (ou S/N)">
+      <input type="text" name="addrNumber" maxlength="20" value="<%= profile.addrNumber || '' %>" placeholder="Ex: 125 (ou S/N)">
     </label>
     <label>Ponto de referência (opcional)
-      <input type="text" name="addrRef" maxlength="120" value="<%= user.addrRef || '' %>" placeholder="Ex: Em frente à padaria, portão azul">
+      <input type="text" name="addrRef" maxlength="120" value="<%= profile.addrRef || '' %>" placeholder="Ex: Em frente à padaria, portão azul">
     </label>
 
     <label>Logo / foto de perfil</label>
     <input type="file" accept="image/*" data-upload="blogLogo">
-    <input type="url" id="blogLogo" name="blogLogo" value="<%= user.blogLogo %>" placeholder="ou cole o link da imagem">
+    <input type="url" id="blogLogo" name="blogLogo" value="<%= profile.blogLogo %>" placeholder="ou cole o link da imagem">
 
     <label>Foto de capa</label>
     <input type="file" accept="image/*" data-upload="blogCover">
-    <input type="url" id="blogCover" name="blogCover" value="<%= user.blogCover || '' %>" placeholder="ou cole o link da imagem">
+    <input type="url" id="blogCover" name="blogCover" value="<%= profile.blogCover || '' %>" placeholder="ou cole o link da imagem">
 
     <label>Papel de parede de fundo</label>
     <input type="file" accept="image/*" data-upload="blogWallpaper">
-    <input type="url" id="blogWallpaper" name="blogWallpaper" value="<%= user.blogWallpaper %>" placeholder="ou cole o link da imagem">
+    <input type="url" id="blogWallpaper" name="blogWallpaper" value="<%= profile.blogWallpaper %>" placeholder="ou cole o link da imagem">
 
-    <% const corNomeAtual = /^#[0-9a-fA-F]{6}$/.test(user.profileNameColor || '') ? user.profileNameColor.toLowerCase() : ''; %>
-    <% const corTextoAtual = /^#[0-9a-fA-F]{6}$/.test(user.profileTextColor || '') ? user.profileTextColor.toLowerCase() : ''; %>
+    <% const corNomeAtual = /^#[0-9a-fA-F]{6}$/.test(profile.profileNameColor || '') ? profile.profileNameColor.toLowerCase() : ''; %>
+    <% const corTextoAtual = /^#[0-9a-fA-F]{6}$/.test(profile.profileTextColor || '') ? profile.profileTextColor.toLowerCase() : ''; %>
     <% const coresProntas = [['#ffffff','Branco'],['#000000','Preto'],['#facc15','Amarelo'],['#ec4899','Rosa'],['#22c55e','Verde'],['#38bdf8','Azul'],['#a855f7','Roxo'],['#f97316','Laranja'],['#ef4444','Vermelho']]; %>
     <style>
       .cores-grupo{margin:10px 0 2px}
@@ -99,8 +99,8 @@
     </div>
 
     <div class="cores-previa" id="coresPrevia">
-      <div class="previa-nome" id="previaNome"><%= user.blogName || 'Nome da sua loja' %></div>
-      <div class="previa-texto" id="previaBio"><%= user.blogBio || 'Sua descrição aparece aqui' %></div>
+      <div class="previa-nome" id="previaNome"><%= profile.blogName || 'Nome da sua loja' %></div>
+      <div class="previa-texto" id="previaBio"><%= profile.blogBio || 'Sua descrição aparece aqui' %></div>
       <div class="previa-texto" id="previaEndereco">📍 Seu endereço aparece aqui</div>
     </div>
     <small class="muted">Prévia de como fica no seu perfil, já com o seu papel de parede.</small>
@@ -177,13 +177,7 @@
     </script>
 
     <% if (user.role === 'admin') { %>
-      <label>Tipo desta conta (só o dono vê isto)
-        <select name="blogType">
-          <% blogTypes.forEach(t => { %>
-            <option value="<%= t.key %>" <%= (user.blogType || 'news') === t.key ? 'selected' : '' %>><%= t.icon %> <%= t.name %><%= !t.enabled ? ' (teste VIP)' : '' %></option>
-          <% }) %>
-        </select>
-      </label>
+      <div class="notice">⭐ VIP: você está editando o perfil de exemplo de <b><%= profileTypeName %></b>. Cada tipo tem nome, descrição e imagens próprios, salvos sem gravar por cima dos outros. Para editar outro exemplo, troque de tipo pela Entrada VIP no Painel Master.<% if (profile.blogSlug) { %><br>Endereço deste exemplo: <a href="<%= profilePath %><%= profile.blogSlug %>" target="_blank" style="text-decoration:underline"><%= profilePath %><%= profile.blogSlug %></a><% } %></div>
     <% } %>
 
     <button class="btn primary" type="submit">Salvar</button>

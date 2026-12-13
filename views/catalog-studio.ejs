@@ -19,7 +19,7 @@
 .cs-search{width:100%;box-sizing:border-box;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;margin-bottom:10px}
 </style>
 <main class="wrap">
-  <h1>🛍️ <%= user.blogName %></h1>
+  <h1>🛍️ <%= profile.blogName %></h1>
 
   <% if (user.role === 'admin') { %>
     <p><a class="btn" href="/admin#vip">← Voltar ao Painel Master</a>
@@ -31,7 +31,7 @@
   <% if (saved === 'pending') { %><div class="notice warn">⏳ Produto salvo, mas está em análise pelo administrador antes de aparecer.</div><% } %>
   <% if (saved === 'hidden' || saved === 'removed') { %><div class="notice warn">Produto salvo, mas continua indisponível ao público (veja o motivo abaixo).</div><% } %>
   <% if (err === 'limite') { %><div class="notice warn">Você chegou ao limite de <%= limit %> produtos. Apague algum ou fale com o suporte.</div><% } %>
-  <% if (!user.contactWhatsapp) { %><div class="notice warn">⚠️ Cadastre seu WhatsApp em <a href="/estudio/blog" style="text-decoration:underline">Editar blog</a> para os clientes poderem pedir pelo botão.</div><% } %>
+  <% if (!profile.contactWhatsapp) { %><div class="notice warn">⚠️ Cadastre seu WhatsApp em <a href="/estudio/blog" style="text-decoration:underline">Editar blog</a> para os clientes poderem pedir pelo botão.</div><% } %>
 
   <div class="cs-box">
     <b>🔗 Link do seu catálogo (divulgue este)</b>
@@ -41,7 +41,7 @@
     </div>
     <div class="cs-act">
       <a class="btn" href="<%= shareWa %>" target="_blank" rel="noopener">📤 Enviar no WhatsApp</a>
-      <a class="btn" href="/blog/<%= user.blogSlug %>" target="_blank">👁️ Ver como cliente</a>
+      <a class="btn" href="/blog/<%= profile.blogSlug %>" target="_blank">👁️ Ver como cliente</a>
       <a class="btn" href="/estudio/blog">⚙️ Editar blog</a>
     </div>
   </div>

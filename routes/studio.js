@@ -7,7 +7,8 @@ const { CATEGORIES, uniqueSlug, makeSummary, fmtDate } = require('../utils/helpe
 const { getSettings, hasBlockedWord } = require('../utils/robot');
 const { parseUrls, cleanUrl, toLocalInput, fromLocalInput } = require('../utils/media');
 const { normalizePhone } = require('../utils/whatsapp');
-const { getType } = require('../utils/types');
+const { getType, typeOf } = require('../utils/types');
+const { profileOf, applyProfile, uniqueProfileSlug } = require('../utils/profiles');
 const { UFS } = require('../utils/address');
 const { cleanColor } = require('../utils/colors');
 
@@ -15,20 +16,36 @@ const router = express.Router();
 
 const SETUP_TITLE = 'Configure seu blog';
 
+// Formulário de perfil: mostra a identidade do tipo atual da conta.
+// Para a admin (VIP), é a identidade de exemplo DAQUELE tipo; para o
+// usuário comum, o perfil único dele, como sempre.
+function setupView(req, res, error) {
+  const type = typeOf(req.user);
+  const t = getType(type);
+  return res.render('blog-setup', {
+    title: SETUP_TITLE,
+    error: error || null,
+    profile: profileOf(req.user, type),
+    profileType: type,
+    profileTypeName: t ? t.icon + ' ' + t.name : type,
+    profilePath: type === 'links' ? '/links/' : type === 'promo' ? '/divulgacao/' : '/blog/'
+  });
+}
+
 // Painel principal (também mostra login / pendente / configuração)
 router.get('/', async (req, res, next) => {
   try {
     if (!req.user) return res.render('login', { title: 'Entrar', mode: 'login', error: null, email: '' });
     if (!hasAccess(req.user)) return res.render('pending', { title: 'Acesso', reason: accessReason(req.user) });
-    if (!req.user.blogName) return res.render('blog-setup', { title: SETUP_TITLE, error: null });
+    if (!req.user.blogName) return setupView(req, res, null);
     const posts = await Post.find({ author: req.user._id }).sort({ createdAt: -1 });
-    res.render('studio', { title: 'Meu Estúdio', posts, fmtDate, saved: req.query.salvo || '' });
+    res.render('studio', { title: 'Meu Estúdio', posts, fmtDate, saved: req.query.salvo || '', profile: profileOf(req.user, 'news') });
   } catch (e) { next(e); }
 });
 
 // Configurar / editar o blog (nome, logo, papel de parede, WhatsApp, endereço)
 router.get('/blog', requireWriter, (req, res) => {
-  res.render('blog-setup', { title: SETUP_TITLE, error: null });
+  setupView(req, res, null);
 });
 
 router.post('/blog', requireWriter, async (req, res, next) => {
@@ -36,37 +53,45 @@ router.post('/blog', requireWriter, async (req, res, next) => {
     const u = req.user;
     const name = String(req.body.blogName || '').trim().slice(0, 50);
     if (name.length < 3) {
-      return res.render('blog-setup', { title: SETUP_TITLE, error: 'O nome do blog precisa ter ao menos 3 letras.' });
+      return setupView(req, res, 'O nome do blog precisa ter ao menos 3 letras.');
     }
     const waRaw = String(req.body.contactWhatsapp || '').trim();
     const wa = normalizePhone(waRaw);
     if (waRaw && !wa) {
-      return res.render('blog-setup', { title: SETUP_TITLE, error: 'WhatsApp inválido. Use DDD + número, exemplo: 71999998888' });
+      return setupView(req, res, 'WhatsApp inválido. Use DDD + número, exemplo: 71999998888');
     }
 
-    if (name !== u.blogName || !u.blogSlug) {
-      u.blogSlug = await uniqueSlug(User, name, 'blogSlug', u._id);
-    }
-    u.blogName = name;
-    u.blogBio = String(req.body.blogBio || '').trim().slice(0, 500);
-    // cores das letras do perfil: só #RRGGBB, senão volta ao padrão do site
-    u.profileNameColor = cleanColor(req.body.profileNameColor);
-    u.profileTextColor = cleanColor(req.body.profileTextColor);
-    u.blogLogo = cleanUrl(req.body.blogLogo);
-    u.blogCover = cleanUrl(req.body.blogCover);
-    u.blogWallpaper = cleanUrl(req.body.blogWallpaper);
-    u.contactWhatsapp = wa;
+    // A identidade editada é a do tipo atual da conta. Só a admin tem
+    // uma identidade guardada por tipo (exemplos do VIP); o usuário comum
+    // grava no perfil único dele. Nenhum campo do formulário escolhe outro
+    // tipo: forjar "blogType" ou "profiles[...]" não cria perfil de outro
+    // tipo para usuário comum, e para a admin só vale o tipo aberto no VIP.
+    const type = typeOf(u);
+    const current = profileOf(u, type);
     const b = req.body;
     const uf = String(b.addrState || '').toUpperCase();
-    u.addrState = UFS.includes(uf) ? uf : '';
-    u.city = String(b.city || '').trim().slice(0, 60);
-    u.addrNeighborhood = String(b.addrNeighborhood || '').trim().slice(0, 60);
-    u.addrStreet = String(b.addrStreet || '').trim().slice(0, 80);
-    u.addrNumber = String(b.addrNumber || '').trim().slice(0, 20);
-    u.addrRef = String(b.addrRef || '').trim().slice(0, 120);
-    // só o dono pode trocar o tipo da própria conta (para testar os módulos)
-    // admin pode escolher qualquer tipo, inclusive os ainda desativados para o público
-    if (u.role === 'admin' && getType(req.body.blogType)) u.blogType = req.body.blogType;
+    const identity = {
+      blogName: name,
+      blogSlug: current.blogSlug,
+      blogBio: String(b.blogBio || '').trim().slice(0, 500),
+      // cores das letras do perfil: só #RRGGBB, senão volta ao padrão do site
+      profileNameColor: cleanColor(b.profileNameColor),
+      profileTextColor: cleanColor(b.profileTextColor),
+      blogLogo: cleanUrl(b.blogLogo),
+      blogCover: cleanUrl(b.blogCover),
+      blogWallpaper: cleanUrl(b.blogWallpaper),
+      contactWhatsapp: wa,
+      addrState: UFS.includes(uf) ? uf : '',
+      city: String(b.city || '').trim().slice(0, 60),
+      addrNeighborhood: String(b.addrNeighborhood || '').trim().slice(0, 60),
+      addrStreet: String(b.addrStreet || '').trim().slice(0, 80),
+      addrNumber: String(b.addrNumber || '').trim().slice(0, 20),
+      addrRef: String(b.addrRef || '').trim().slice(0, 120)
+    };
+    if (name !== current.blogName || !identity.blogSlug) {
+      identity.blogSlug = await uniqueProfileSlug(User, name, u._id, type);
+    }
+    applyProfile(u, type, identity);
     await u.save();
     res.redirect('/estudio');
   } catch (e) { next(e); }

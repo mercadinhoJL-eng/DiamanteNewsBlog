@@ -20,7 +20,7 @@
 .cs-url{word-break:break-all;color:var(--mut);font-size:.82rem}
 </style>
 <main class="wrap">
-  <h1>🔗 <%= user.blogName %></h1>
+  <h1>🔗 <%= profile.blogName %></h1>
 
   <% if (user.role === 'admin') { %>
     <p><a class="btn" href="/admin#vip">← Voltar ao Painel Master</a>
@@ -42,7 +42,7 @@
     </div>
     <div class="cs-act">
       <a class="btn" href="<%= shareWa %>" target="_blank" rel="noopener">📤 Enviar no WhatsApp</a>
-      <a class="btn" href="/links/<%= user.blogSlug %>" target="_blank">👁️ Ver como visitante</a>
+      <a class="btn" href="/links/<%= profile.blogSlug %>" target="_blank">👁️ Ver como visitante</a>
       <a class="btn" href="/estudio/blog">⚙️ Editar perfil</a>
     </div>
     <small class="muted">Quem clicar em “Entrar no grupo” sai pelo nosso endereço, o clique é contado e só então abre o grupo. Se você trocar o link do grupo, o endereço divulgado continua o mesmo.</small>

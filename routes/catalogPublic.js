@@ -3,19 +3,21 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Product = require('../models/Product');
 const { hasAccess } = require('../middleware/auth');
-const { typeOf } = require('../utils/types');
 const { waLink } = require('../utils/whatsapp');
 const { thumb, price } = require('../utils/shop');
 const { makeStoreShareText } = require('../utils/helpers');
 const { addressLine } = require('../utils/address');
+const { findProfileOwner, profileView } = require('../utils/profiles');
 
 const router = express.Router();
 
-// Dono do catálogo (conta de catálogo, com acesso liberado)
+// Dono do catálogo: usuário comum só no tipo dele; a admin também pelo
+// perfil de exemplo de catálogo, mesmo testando outro tipo no VIP.
+// Devolve a conta já com a identidade de catálogo por cima (nome, slug,
+// imagens, WhatsApp de contato...), para o resto da rota não mudar.
 async function catalogOwner(slug) {
-  const owner = await User.findOne({ blogSlug: slug });
-  if (!owner || typeOf(owner) !== 'catalog' || !hasAccess(owner)) return null;
-  return owner;
+  const found = await findProfileOwner(User, 'catalog', slug, hasAccess);
+  return found ? found.profile : null;
 }
 
 function clean(s, n) {
@@ -194,11 +196,11 @@ async function loadProduct(req) {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) return null;
   const p = await Product.findById(req.params.id).lean();
   if (!p) return null;
-  const owner = await User.findById(p.owner);
-  if (!owner) return null;
+  const account = await User.findById(p.owner);
+  if (!account) return null;
   const isAdmin = !!(req.user && req.user.role === 'admin');
-  if (!isAdmin && (p.status !== 'published' || !hasAccess(owner))) return null;
-  return { p, owner, isAdmin };
+  if (!isAdmin && (p.status !== 'published' || !hasAccess(account))) return null;
+  return { p, owner: profileView(account, 'catalog'), isAdmin };
 }
 
 router.get('/p/:id', async (req, res, next) => {
