@@ -13,6 +13,13 @@
 .pf-cat{padding:9px 13px;font-size:.95rem;line-height:1.2;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:inherit;cursor:pointer;max-width:100%}
 .pf-cat.on{background:#0284c7;color:#fff;border-color:#38bdf8;font-weight:700;box-shadow:0 0 0 2px rgba(56,189,248,.45)}
 .pf-cats-hint{opacity:.75;font-size:.88rem;margin:0 0 4px}
+.pf-cats-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;padding:12px 14px;margin:2px 0 6px;font-size:1rem;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:inherit;cursor:pointer;text-align:left}
+.pf-cats-toggle .pf-arrow{flex:0 0 auto;transition:transform .25s ease}
+.pf-cats-toggle.open .pf-arrow{transform:rotate(180deg)}
+.pf-cats-wrap{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .25s ease,opacity .25s ease,visibility 0s linear .25s}
+.pf-cats-wrap.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .25s ease,opacity .25s ease}
+.pf-cats-inner{overflow:hidden;min-height:0}
+@media (prefers-reduced-motion:reduce){.pf-cats-wrap,.pf-cats-wrap.open,.pf-cats-toggle .pf-arrow{transition:none}}
 </style>
 <main class="wrap narrow">
   <h1><%= p && p._id ? '✏️ Editar produto' : '➕ Novo produto' %></h1>
@@ -32,7 +39,7 @@
     </label>
 
     <label>Categoria (ex: Pizzas, Bebidas, Sobremesas)
-      <input type="text" name="category" id="pcat" maxlength="40" list="cats" value="<%= p ? p.category : '' %>" placeholder="Toque numa categoria abaixo ou escreva a sua">
+      <input type="text" name="category" id="pcat" maxlength="40" list="cats" value="<%= p ? p.category : '' %>" placeholder="Toque em Escolher categoria ou escreva a sua">
     </label>
     <%
       const readyCats = [
@@ -44,10 +51,17 @@
       const readyNames = readyCats.map((c) => c[1].toLowerCase());
       const extraCats = (categories || []).filter((c) => c && !readyNames.includes(String(c).trim().toLowerCase()));
     %>
-    <p class="pf-cats-hint">Toque numa categoria pronta ou escreva a sua no campo acima:</p>
-    <div class="pf-cats" id="pcats">
-      <% readyCats.forEach((c) => { %><button type="button" class="pf-cat" data-cat="<%= c[1] %>" aria-pressed="false"><%= c[0] %> <%= c[1] %></button><% }) %>
-      <% extraCats.forEach((c) => { %><button type="button" class="pf-cat" data-cat="<%= c %>" aria-pressed="false"><%= c %></button><% }) %>
+    <button type="button" class="pf-cats-toggle" id="pcats-toggle" aria-expanded="false" aria-controls="pcats-wrap">
+      <span>🏷️ Escolher categoria</span><span class="pf-arrow" aria-hidden="true">🔻</span>
+    </button>
+    <div class="pf-cats-wrap" id="pcats-wrap">
+      <div class="pf-cats-inner">
+        <p class="pf-cats-hint">Toque numa categoria pronta:</p>
+        <div class="pf-cats" id="pcats">
+          <% readyCats.forEach((c) => { %><button type="button" class="pf-cat" data-cat="<%= c[1] %>" aria-pressed="false"><%= c[0] %> <%= c[1] %></button><% }) %>
+          <% extraCats.forEach((c) => { %><button type="button" class="pf-cat" data-cat="<%= c %>" aria-pressed="false"><%= c %></button><% }) %>
+        </div>
+      </div>
     </div>
     <datalist id="cats"><% categories.forEach(c => { %><option value="<%= c %>"><% }) %></datalist>
 
@@ -80,6 +94,30 @@
   var input = document.getElementById('pcat');
   if (!input) return;
   var chips = Array.prototype.slice.call(document.querySelectorAll('.pf-cat'));
+  var toggle = document.getElementById('pcats-toggle');
+  var wrap = document.getElementById('pcats-wrap');
+  function setOpen(open) {
+    if (!toggle || !wrap) return;
+    wrap.classList.toggle('open', open);
+    toggle.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function isOpen() {
+    return !!(wrap && wrap.classList.contains('open'));
+  }
+  if (toggle && wrap) {
+    toggle.addEventListener('click', function () {
+      setOpen(!isOpen());
+    });
+    document.addEventListener('click', function (e) {
+      if (!isOpen()) return;
+      if (wrap.contains(e.target) || toggle.contains(e.target)) return;
+      setOpen(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') setOpen(false);
+    });
+  }
   function sync() {
     var v = input.value.trim().toLowerCase();
     chips.forEach(function (ch) {
@@ -92,6 +130,7 @@
     ch.addEventListener('click', function () {
       input.value = ch.getAttribute('data-cat');
       sync();
+      setOpen(false);
     });
   });
   input.addEventListener('input', sync);
