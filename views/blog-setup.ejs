@@ -54,6 +54,128 @@
     <input type="file" accept="image/*" data-upload="blogWallpaper">
     <input type="url" id="blogWallpaper" name="blogWallpaper" value="<%= user.blogWallpaper %>" placeholder="ou cole o link da imagem">
 
+    <% const corNomeAtual = /^#[0-9a-fA-F]{6}$/.test(user.profileNameColor || '') ? user.profileNameColor.toLowerCase() : ''; %>
+    <% const corTextoAtual = /^#[0-9a-fA-F]{6}$/.test(user.profileTextColor || '') ? user.profileTextColor.toLowerCase() : ''; %>
+    <% const coresProntas = [['#ffffff','Branco'],['#000000','Preto'],['#facc15','Amarelo'],['#ec4899','Rosa'],['#22c55e','Verde'],['#38bdf8','Azul'],['#a855f7','Roxo'],['#f97316','Laranja'],['#ef4444','Vermelho']]; %>
+    <style>
+      .cores-grupo{margin:10px 0 2px}
+      .cores-rotulo{display:block;font-size:.9rem;color:var(--mut);margin-bottom:8px}
+      .cores-linha{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+      .cor-bolinha{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0;flex:0 0 auto}
+      .cor-bolinha.escolhida{border-color:#fff;box-shadow:0 0 0 3px var(--pri),0 0 14px rgba(14,165,233,.8);transform:scale(1.15)}
+      .form label.cor-livre{display:flex;flex-direction:row;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;border:2px dashed var(--mut);cursor:pointer;font-size:1.05rem;flex:0 0 auto;position:relative;overflow:hidden}
+      .form label.cor-livre input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;border:0;cursor:pointer}
+      .cor-padrao{padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:.85rem;font-weight:600;cursor:pointer;font-family:inherit}
+      .cor-padrao.escolhida{border-color:#fff;box-shadow:0 0 0 3px var(--pri)}
+      .cores-previa{margin:14px 0 6px;padding:18px 14px;border-radius:16px;text-align:center;background-color:#0b1220;background-size:cover;background-position:center;border:1px solid var(--line)}
+      .cores-previa .previa-nome{font-size:1.35rem;font-weight:800;line-height:1.2;color:#e8eefc}
+      .cores-previa .previa-texto{margin-top:4px;font-size:.92rem;color:#cbd5e1}
+    </style>
+    <h2 style="font-size:1.05rem;margin:18px 0 4px">🎨 Cores do perfil</h2>
+    <small class="muted">Se o papel de parede deixar o nome ou a descrição apagados, troque a cor das letras aqui: fundo claro pede letra escura, fundo escuro pede letra clara. Toque numa bolinha ou no pincel 🎨 para escolher outra cor. Se não mexer, fica a cor padrão do site.</small>
+
+    <div class="cores-grupo" data-campo="profileNameColor" data-padrao="#e8eefc">
+      <span class="cores-rotulo">Cor do nome</span>
+      <div class="cores-linha">
+        <% coresProntas.forEach(function (c) { %>
+          <button type="button" class="cor-bolinha" data-cor="<%= c[0] %>" title="<%= c[1] %>" aria-label="Nome <%= c[1].toLowerCase() %>" style="background:<%= c[0] %>"></button>
+        <% }) %>
+        <label class="cor-livre" title="Outra cor">🎨<input type="color" class="cor-input" value="<%= corNomeAtual || '#e8eefc' %>" aria-label="Outra cor para o nome"></label>
+        <button type="button" class="cor-padrao">Padrão</button>
+      </div>
+      <input type="hidden" name="profileNameColor" value="<%= corNomeAtual %>">
+    </div>
+
+    <div class="cores-grupo" data-campo="profileTextColor" data-padrao="#cbd5e1">
+      <span class="cores-rotulo">Cor da descrição e do endereço</span>
+      <div class="cores-linha">
+        <% coresProntas.forEach(function (c) { %>
+          <button type="button" class="cor-bolinha" data-cor="<%= c[0] %>" title="<%= c[1] %>" aria-label="Descrição <%= c[1].toLowerCase() %>" style="background:<%= c[0] %>"></button>
+        <% }) %>
+        <label class="cor-livre" title="Outra cor">🎨<input type="color" class="cor-input" value="<%= corTextoAtual || '#cbd5e1' %>" aria-label="Outra cor para a descrição"></label>
+        <button type="button" class="cor-padrao">Padrão</button>
+      </div>
+      <input type="hidden" name="profileTextColor" value="<%= corTextoAtual %>">
+    </div>
+
+    <div class="cores-previa" id="coresPrevia">
+      <div class="previa-nome" id="previaNome"><%= user.blogName || 'Nome da sua loja' %></div>
+      <div class="previa-texto" id="previaBio"><%= user.blogBio || 'Sua descrição aparece aqui' %></div>
+      <div class="previa-texto" id="previaEndereco">📍 Seu endereço aparece aqui</div>
+    </div>
+    <small class="muted">Prévia de como fica no seu perfil, já com o seu papel de parede.</small>
+    <script>
+    (function () {
+      var previa = document.getElementById('coresPrevia');
+      var previaNome = document.getElementById('previaNome');
+      var previaBio = document.getElementById('previaBio');
+      var previaEndereco = document.getElementById('previaEndereco');
+      var grupos = {};
+      document.querySelectorAll('.cores-grupo').forEach(function (g) {
+        grupos[g.getAttribute('data-campo')] = {
+          raiz: g,
+          padrao: g.getAttribute('data-padrao'),
+          escondido: g.querySelector('input[type=hidden]'),
+          livre: g.querySelector('.cor-input'),
+          bolinhas: g.querySelectorAll('.cor-bolinha'),
+          botaoPadrao: g.querySelector('.cor-padrao')
+        };
+      });
+      function corDoGrupo(gr) { return gr.escondido.value || gr.padrao; }
+      function atualizarPrevia() {
+        previaNome.style.color = corDoGrupo(grupos.profileNameColor);
+        var ct = corDoGrupo(grupos.profileTextColor);
+        previaBio.style.color = ct;
+        previaEndereco.style.color = ct;
+        var papel = document.getElementById('blogWallpaper');
+        var url = papel ? papel.value.trim() : '';
+        if (/^https?:\/\//.test(url)) {
+          previa.style.backgroundImage = 'linear-gradient(rgba(11,18,32,.72),rgba(11,18,32,.72)),url("' + url.replace(/["'()\\]/g, '') + '")';
+        } else {
+          previa.style.backgroundImage = '';
+        }
+      }
+      function marcar(gr) {
+        var atual = gr.escondido.value.toLowerCase();
+        gr.bolinhas.forEach(function (b) {
+          b.classList.toggle('escolhida', !!atual && b.getAttribute('data-cor') === atual);
+        });
+        gr.botaoPadrao.classList.toggle('escolhida', !atual);
+      }
+      Object.keys(grupos).forEach(function (campo) {
+        var gr = grupos[campo];
+        gr.bolinhas.forEach(function (b) {
+          b.addEventListener('click', function () {
+            gr.escondido.value = b.getAttribute('data-cor');
+            gr.livre.value = b.getAttribute('data-cor');
+            marcar(gr); atualizarPrevia();
+          });
+        });
+        gr.livre.addEventListener('input', function () {
+          gr.escondido.value = gr.livre.value;
+          marcar(gr); atualizarPrevia();
+        });
+        gr.botaoPadrao.addEventListener('click', function () {
+          gr.escondido.value = '';
+          gr.livre.value = gr.padrao;
+          marcar(gr); atualizarPrevia();
+        });
+        marcar(gr);
+      });
+      var nomeInput = document.querySelector('input[name=blogName]');
+      var bioInput = document.querySelector('input[name=blogBio]');
+      var papelInput = document.getElementById('blogWallpaper');
+      if (nomeInput) nomeInput.addEventListener('input', function () {
+        previaNome.textContent = nomeInput.value.trim() || 'Nome da sua loja';
+      });
+      if (bioInput) bioInput.addEventListener('input', function () {
+        previaBio.textContent = bioInput.value.trim() || 'Sua descrição aparece aqui';
+      });
+      if (papelInput) papelInput.addEventListener('input', atualizarPrevia);
+      atualizarPrevia();
+    })();
+    </script>
+
     <% if (user.role === 'admin') { %>
       <label>Tipo desta conta (só o dono vê isto)
         <select name="blogType">
