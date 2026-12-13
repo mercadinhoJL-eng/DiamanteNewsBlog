@@ -13,7 +13,7 @@
     <% const corNome = /^#[0-9a-fA-F]{6}$/.test(blog.profileNameColor || '') ? blog.profileNameColor : ''; %>
     <% const corTexto = /^#[0-9a-fA-F]{6}$/.test(blog.profileTextColor || '') ? blog.profileTextColor : ''; %>
     <h1<% if (corNome) { %> style="color:<%= corNome %>"<% } %>><%= blog.blogName %></h1>
-    <% if (blog.blogBio) { %><p<% if (corTexto) { %> style="color:<%= corTexto %>"<% } %>><%= blog.blogBio %></p><% } %>
+    <% if (blog.blogBio) { %><p class="perfil-bio"<% if (corTexto) { %> style="color:<%= corTexto %>"<% } %>><%= blog.blogBio %></p><% } %>
     <% if (addressLine(blog)) { %><p<% if (corTexto) { %> style="color:<%= corTexto %>"<% } %>>📍 <%= addressLine(blog) %></p><% } %>
     <% if (blog.addrRef) { %><p<% if (corTexto) { %> style="color:<%= corTexto %>"<% } %>>🧭 <%= blog.addrRef %></p><% } %>
     <% if (mapsLink(blog)) { %><p<% if (corTexto) { %> style="color:<%= corTexto %>"<% } %>><a href="<%= mapsLink(blog) %>" target="_blank" rel="noopener" style="text-decoration:underline">🗺️ Como chegar</a></p><% } %>

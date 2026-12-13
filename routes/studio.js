@@ -48,7 +48,7 @@ router.post('/blog', requireWriter, async (req, res, next) => {
       u.blogSlug = await uniqueSlug(User, name, 'blogSlug', u._id);
     }
     u.blogName = name;
-    u.blogBio = String(req.body.blogBio || '').trim().slice(0, 200);
+    u.blogBio = String(req.body.blogBio || '').trim().slice(0, 500);
     // cores das letras do perfil: só #RRGGBB, senão volta ao padrão do site
     u.profileNameColor = cleanColor(req.body.profileNameColor);
     u.profileTextColor = cleanColor(req.body.profileTextColor);

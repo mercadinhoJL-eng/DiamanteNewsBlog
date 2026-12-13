@@ -8,8 +8,8 @@
     <label>Nome do seu blog / negócio
       <input type="text" name="blogName" maxlength="50" required value="<%= user.blogName %>" placeholder="Ex: Pizzaria do Zé">
     </label>
-    <label>Descrição curta (opcional)
-      <input type="text" name="blogBio" maxlength="200" value="<%= user.blogBio %>" placeholder="Ex: Tudo que acontece na nossa região">
+    <label>Descrição (opcional)
+      <textarea name="blogBio" rows="4" maxlength="500" placeholder="Ex: Tudo que acontece na nossa região"><%= user.blogBio %></textarea>
     </label>
 
     <label>WhatsApp para contato (aparece no seu blog)
@@ -69,7 +69,7 @@
       .cor-padrao.escolhida{border-color:#fff;box-shadow:0 0 0 3px var(--pri)}
       .cores-previa{margin:14px 0 6px;padding:18px 14px;border-radius:16px;text-align:center;background-color:#0b1220;background-size:cover;background-position:center;border:1px solid var(--line)}
       .cores-previa .previa-nome{font-size:1.35rem;font-weight:800;line-height:1.2;color:#e8eefc}
-      .cores-previa .previa-texto{margin-top:4px;font-size:.92rem;color:#cbd5e1}
+      .cores-previa .previa-texto{margin-top:4px;font-size:.92rem;color:#cbd5e1;white-space:pre-line;overflow-wrap:anywhere}
     </style>
     <h2 style="font-size:1.05rem;margin:18px 0 4px">🎨 Cores do perfil</h2>
     <small class="muted">Se o papel de parede deixar o nome ou a descrição apagados, troque a cor das letras aqui: fundo claro pede letra escura, fundo escuro pede letra clara. Toque numa bolinha ou no pincel 🎨 para escolher outra cor. Se não mexer, fica a cor padrão do site.</small>
@@ -163,7 +163,7 @@
         marcar(gr);
       });
       var nomeInput = document.querySelector('input[name=blogName]');
-      var bioInput = document.querySelector('input[name=blogBio]');
+      var bioInput = document.querySelector('[name=blogBio]');
       var papelInput = document.getElementById('blogWallpaper');
       if (nomeInput) nomeInput.addEventListener('input', function () {
         previaNome.textContent = nomeInput.value.trim() || 'Nome da sua loja';
