@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const { requireWriter, hasAccess } = require('../middleware/auth');
 const { typeOf } = require('../utils/types');
+const { profileOf, profileNameOf } = require('../utils/profiles');
 const { getSettings, hasBlockedWord } = require('../utils/robot');
 const { cleanUrl } = require('../utils/media');
 const shop = require('../utils/shop');
@@ -10,7 +11,7 @@ const shop = require('../utils/shop');
 const router = express.Router();
 
 function isCatalog(u) {
-  return !!(u && u.blogName && typeOf(u) === 'catalog');
+  return !!(u && profileNameOf(u, 'catalog') && typeOf(u) === 'catalog');
 }
 
 function limitOf(u) {
@@ -38,13 +39,15 @@ router.get('/', async (req, res, next) => {
       .sort({ createdAt: -1 })
       .select('name priceCents category images available isCombo status reason views clicks')
       .lean();
-    const shareUrl = res.locals.siteUrl + '/blog/' + u.blogSlug;
+    const profile = profileOf(u, 'catalog');
+    const shareUrl = res.locals.siteUrl + '/blog/' + profile.blogSlug;
     res.render('catalog-studio', {
       title: 'Meu Catálogo',
       products,
       limit: limitOf(u),
       shareUrl,
-      shareWa: 'https://wa.me/?text=' + encodeURIComponent('Confira o catálogo de ' + u.blogName + ': ' + shareUrl),
+      shareWa: 'https://wa.me/?text=' + encodeURIComponent('Confira o catálogo de ' + profile.blogName + ': ' + shareUrl),
+      profile,
       saved: req.query.salvo || '',
       err: req.query.erro || ''
     });

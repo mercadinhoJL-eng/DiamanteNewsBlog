@@ -20,7 +20,7 @@
 .cs-search{width:100%;box-sizing:border-box;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;margin-bottom:10px}
 </style>
 <main class="wrap">
-  <h1>📣 <%= user.blogName %></h1>
+  <h1>📣 <%= profile.blogName %></h1>
 
   <% if (user.role === 'admin') { %>
     <p><a class="btn" href="/admin#vip">← Voltar ao Painel Master</a>
@@ -43,7 +43,7 @@
     </div>
     <div class="cs-act">
       <a class="btn" href="<%= shareWa %>" target="_blank" rel="noopener">📤 Enviar no WhatsApp</a>
-      <a class="btn" href="/divulgacao/<%= user.blogSlug %>" target="_blank">👁️ Ver como visitante</a>
+      <a class="btn" href="/divulgacao/<%= profile.blogSlug %>" target="_blank">👁️ Ver como visitante</a>
       <a class="btn" href="/estudio/blog">⚙️ Editar perfil</a>
     </div>
     <small class="muted">Quem clicar em “Falar no WhatsApp” sai pelo nosso endereço, o clique é contado e só então abre a conversa. O endereço de cada anúncio (/d/...) nunca muda, mesmo que você edite o anúncio.</small>

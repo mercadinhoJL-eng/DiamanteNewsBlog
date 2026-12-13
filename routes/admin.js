@@ -7,7 +7,8 @@ const Link = require('../models/Link');
 const Promo = require('../models/Promo');
 const { requireAdmin } = require('../middleware/auth');
 const { getSettings } = require('../utils/robot');
-const { fmtDate, uniqueSlug } = require('../utils/helpers');
+const { fmtDate } = require('../utils/helpers');
+const { seedAndMirrorOnVipSwitch, uniqueProfileSlug, applyProfile, profileOf } = require('../utils/profiles');
 const { normalizePhone } = require('../utils/whatsapp');
 const { TERMS_VERSION, getType } = require('../utils/types');
 
@@ -83,9 +84,14 @@ router.post('/testar/:tipo', async (req, res, next) => {
     const t = getType(String(req.params.tipo || ''));
     if (!t) return res.redirect('/admin');
     const u = req.user;
-    if (!u.blogName) {
-      u.blogName = 'Diamante — Teste VIP';
-      u.blogSlug = await uniqueSlug(User, u.blogName, 'blogSlug', u._id);
+    // Guarda a identidade do tipo que ela está saindo e espelha a do tipo
+    // novo: cada exemplo fica salvo na sua gaveta, sem gravar por cima.
+    seedAndMirrorOnVipSwitch(u, t.key);
+    if (!profileOf(u, t.key).blogName) {
+      const identity = profileOf(u, t.key);
+      identity.blogName = 'Diamante — Teste VIP';
+      identity.blogSlug = await uniqueProfileSlug(User, identity.blogName, u._id, t.key);
+      applyProfile(u, t.key, identity);
     }
     u.blogType = t.key;
     if (!u.typeTerms.some((x) => x.kind === t.key)) {

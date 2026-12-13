@@ -16,7 +16,7 @@
 .cs-search{width:100%;box-sizing:border-box;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;margin-bottom:10px}
 </style>
 <main class="wrap">
-  <h1>📰 <%= user.blogName %></h1>
+  <h1>📰 <%= profile.blogName %></h1>
 
   <% if (user && user.role === 'admin') { %>
     <p><a class="btn" href="/admin#vip">← Voltar ao Painel Master</a>
@@ -31,7 +31,7 @@
 
   <p><a class="btn primary" href="/estudio/novo">➕ Nova matéria</a>
   <a class="btn" href="/estudio/blog">⚙️ Configurar blog</a>
-  <a class="btn" href="/blog/<%= user.blogSlug %>" target="_blank">👁️ Ver como visitante</a>
+  <a class="btn" href="/blog/<%= profile.blogSlug %>" target="_blank">👁️ Ver como visitante</a>
   <small class="muted">&nbsp;<%= posts.length %> <%= posts.length === 1 ? 'matéria' : 'matérias' %></small></p>
 
   <% if (posts.length > 6) { %><input class="cs-search" type="search" id="ps" placeholder="🔍 Buscar nas minhas matérias"><% } %>

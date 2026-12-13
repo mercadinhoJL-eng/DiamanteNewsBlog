@@ -3,19 +3,19 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Promo = require('../models/Promo');
 const { hasAccess } = require('../middleware/auth');
-const { typeOf } = require('../utils/types');
 const { waLink } = require('../utils/whatsapp');
 const { thumb, price } = require('../utils/shop');
 const { fmtDate, makeStoreShareText } = require('../utils/helpers');
 const { addressLine } = require('../utils/address');
+const { findProfileOwner, profileView } = require('../utils/profiles');
 
 const router = express.Router();
 
-// Dono da divulgação (conta de divulgação, com acesso liberado)
+// Dono da divulgação: usuário comum só no tipo dele; a admin também pelo
+// perfil de exemplo de divulgação, mesmo testando outro tipo no VIP.
 async function promoOwner(slug) {
-  const owner = await User.findOne({ blogSlug: slug });
-  if (!owner || typeOf(owner) !== 'promo' || !hasAccess(owner)) return null;
-  return owner;
+  const found = await findProfileOwner(User, 'promo', slug, hasAccess);
+  return found ? found.profile : null;
 }
 
 // Só anúncio no ar e dentro da validade aparece para o visitante.
@@ -75,8 +75,9 @@ async function loadPromo(req) {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) return null;
   const p = await Promo.findById(req.params.id).lean();
   if (!p) return null;
-  const owner = await User.findById(p.owner);
-  if (!owner) return null;
+  const account = await User.findById(p.owner);
+  if (!account) return null;
+  const owner = profileView(account, 'promo');
   const isAdmin = !!(req.user && req.user.role === 'admin');
   // Dono e admin veem até anúncio fora do ar (pré-visualização); o visitante
   // só vê anúncio publicado e dentro da validade.

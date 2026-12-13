@@ -8,14 +8,15 @@ const { waLink } = require('../utils/whatsapp');
 const { thumb } = require('../utils/shop');
 const { makeStoreShareText } = require('../utils/helpers');
 const { addressLine } = require('../utils/address');
+const { findProfileOwner } = require('../utils/profiles');
 
 const router = express.Router();
 
-// Dono da lista de links (conta de links, com acesso liberado)
+// Dono da lista de links: usuário comum só no tipo dele; a admin também
+// pelo perfil de exemplo de links, mesmo testando outro tipo no VIP.
 async function linksOwner(slug) {
-  const owner = await User.findOne({ blogSlug: slug });
-  if (!owner || typeOf(owner) !== 'links' || !hasAccess(owner)) return null;
-  return owner;
+  const found = await findProfileOwner(User, 'links', slug, hasAccess);
+  return found ? found.profile : null;
 }
 
 // Página pública da pessoa: /links/:slug
@@ -75,8 +76,11 @@ router.get('/r/:id', async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) return next();
     const l = await Link.findById(req.params.id).lean();
     if (!l || l.status !== 'published' || l.checkStatus === 'broken') return next();
-    const owner = await User.findById(l.owner);
-    if (!owner || typeOf(owner) !== 'links' || !hasAccess(owner)) return next();
+    const account = await User.findById(l.owner);
+    if (!account || !hasAccess(account)) return next();
+    // Usuário comum: só sai pelo grupo se a conta for de links (como sempre).
+    // Admin: o exemplo de links continua valendo em qualquer tipo do VIP.
+    if (account.role !== 'admin' && typeOf(account) !== 'links') return next();
     Link.updateOne({ _id: l._id }, { $inc: { clicks: 1 } }).catch(() => {});
     res.redirect(l.url);
   } catch (e) { next(e); }

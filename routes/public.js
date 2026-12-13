@@ -6,6 +6,7 @@ const { CATEGORIES, makeShareText, makeStoreShareText, fmtDate } = require('../u
 const { addressLine } = require('../utils/address');
 const { hasAccess } = require('../middleware/auth');
 const { videoEmbed } = require('../utils/media');
+const { findProfileOwner, profileView } = require('../utils/profiles');
 
 const router = express.Router();
 
@@ -28,7 +29,22 @@ async function activeAuthorIds() {
   return users.map((u) => u._id);
 }
 
-const AUTHOR_FIELDS = 'blogName blogSlug blogLogo';
+const AUTHOR_FIELDS = 'blogName blogSlug blogLogo role blogType profiles';
+
+ // Assinatura da matéria: nome/slug/logo do perfil de NOTÍCIAS do autor
+// (para a admin, o exemplo de notícias; para o usuário comum, o perfil
+// único dele — igual a hoje).
+function authorView(author) {
+  if (!author) return author;
+  return profileView(author, 'news');
+}
+function withAuthorViews(posts) {
+  return posts.map((p) => {
+    const obj = typeof p.toObject === 'function' ? p.toObject() : { ...p };
+    obj.author = authorView(p.author);
+    return obj;
+  });
+}
 
 router.get('/', async (req, res, next) => {
   try {
@@ -69,7 +85,8 @@ router.get('/', async (req, res, next) => {
 
     res.render('home', {
       title: 'Diamante News',
-      posts, highlights, categories: CATEGORIES, cat, q, page, hasMore, fmtDate
+      posts: withAuthorViews(posts), highlights: withAuthorViews(highlights),
+      categories: CATEGORIES, cat, q, page, hasMore, fmtDate
     });
   } catch (e) { next(e); }
 });
@@ -93,13 +110,14 @@ router.get('/n/:slug', async (req, res, next) => {
 
     const siteUrl = res.locals.siteUrl;
     const url = siteUrl + '/n/' + post.slug;
-    const blogName = post.author.blogName || 'Diamante News';
-    const ogImage = post.images[0] || post.author.blogLogo || siteUrl + '/icons/icon-512.png';
+    const author = authorView(post.author);
+    const blogName = author.blogName || 'Diamante News';
+    const ogImage = post.images[0] || author.blogLogo || siteUrl + '/icons/icon-512.png';
 
     res.render('post', {
       title: post.title,
       post,
-      author: post.author,
+      author,
       embeds: post.videos.map(videoEmbed),
       shareText: makeShareText(post, blogName, url),
       url,
@@ -115,8 +133,20 @@ router.get('/n/:slug', async (req, res, next) => {
 router.get('/blog/:slug', async (req, res, next) => {
   try {
     await publishDue();
-    const blog = await User.findOne({ blogSlug: req.params.slug });
-    if (!blog || !hasAccess(blog)) return notFound(res);
+    // Perfil de notícias: usuário comum no tipo dele; admin também pelo
+    // exemplo de notícias. O catálogo já tentou este endereço antes
+    // (catálogo e notícias dividem /blog/...; os slugs nunca repetem).
+    let found = await findProfileOwner(User, 'news', req.params.slug, hasAccess);
+    if (!found) {
+      // Como sempre foi: endereço antigo de usuário comum de outro tipo
+      // continua abrindo a página do blog dele, sem mudar nada.
+      const legacy = await User.findOne({ blogSlug: req.params.slug });
+      if (legacy && legacy.role !== 'admin' && hasAccess(legacy)) {
+        found = { owner: legacy, profile: profileView(legacy, 'news') };
+      }
+    }
+    if (!found) return notFound(res);
+    const blog = found.profile;
 
     const posts = await Post.find({
       author: blog._id,
@@ -138,7 +168,7 @@ router.get('/blog/:slug', async (req, res, next) => {
 
     res.render('blog', {
       title: blog.blogName,
-      blog, posts, fmtDate,
+      blog, posts: withAuthorViews(posts), fmtDate,
       shareLoja,
       ogTitle: blog.blogName + ' • Diamante News',
       ogDescription: blog.blogBio || 'Notícias de ' + blog.blogName,

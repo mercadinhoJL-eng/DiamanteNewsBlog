@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Link = require('../models/Link');
 const { requireWriter, hasAccess } = require('../middleware/auth');
 const { typeOf } = require('../utils/types');
+const { profileOf, profileNameOf } = require('../utils/profiles');
 const { getSettings, hasBlockedWord } = require('../utils/robot');
 const { cleanUrl } = require('../utils/media');
 
@@ -59,7 +60,7 @@ const LINK_CATEGORIES = [
 ]; // categorias fixas para escolher — sem digitar
 
 function isLinks(u) {
-  return !!(u && u.blogName && typeOf(u) === 'links');
+  return !!(u && profileNameOf(u, 'links') && typeOf(u) === 'links');
 }
 
 // Só vale link de grupo de WhatsApp
@@ -283,13 +284,15 @@ router.get('/', async (req, res, next) => {
       .sort({ createdAt: -1 })
       .select('title url category description image status reason clicks createdAt checkStatus lastCheckedAt')
       .lean();
-    const shareUrl = res.locals.siteUrl + '/links/' + u.blogSlug;
+    const profile = profileOf(u, 'links');
+    const shareUrl = res.locals.siteUrl + '/links/' + profile.blogSlug;
     res.render('links-studio', {
       title: 'Meus Links',
       links,
       limit: LINK_LIMIT,
       brokenCount: links.filter((x) => x.checkStatus === 'broken').length,
       shareUrl,
+      profile,
       shareWa: 'https://wa.me/?text=' + encodeURIComponent('Confira meus grupos no Diamante News: ' + shareUrl),
       saved: req.query.salvo || '',
       err: req.query.erro || ''

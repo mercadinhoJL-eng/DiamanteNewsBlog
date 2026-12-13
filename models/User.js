@@ -1,5 +1,27 @@
 const mongoose = require('mongoose');
 
+// Identidade de um perfil de exemplo (só a admin usa, via Entrada VIP):
+// cada tipo guarda nome, descrição, imagens, cores, endereço e slug
+// próprios, sem gravar por cima dos outros. Usuário comum não usa isto:
+// uma conta, um tipo, um perfil nos campos blog* de sempre.
+const profileSchema = new mongoose.Schema({
+  blogName: { type: String, trim: true, default: '' },
+  blogSlug: { type: String, default: '' },
+  blogLogo: { type: String, default: '' },
+  blogCover: { type: String, default: '' },
+  blogWallpaper: { type: String, default: '' },
+  blogBio: { type: String, default: '' },
+  profileNameColor: { type: String, default: '' },
+  profileTextColor: { type: String, default: '' },
+  contactWhatsapp: { type: String, default: '' },
+  addrState: { type: String, default: '' },
+  city: { type: String, default: '' },
+  addrNeighborhood: { type: String, default: '' },
+  addrStreet: { type: String, default: '' },
+  addrNumber: { type: String, default: '' },
+  addrRef: { type: String, default: '' }
+}, { _id: false });
+
 const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true },
@@ -31,6 +53,13 @@ const userSchema = new mongoose.Schema({
   addrStreet: { type: String, default: '' },
   addrNumber: { type: String, default: '' },
   addrRef: { type: String, default: '' },
+  // perfis de exemplo por tipo (privilégio só da admin/VIP; ver utils/profiles.js)
+  profiles: {
+    news: { type: profileSchema, default: () => ({}) },
+    catalog: { type: profileSchema, default: () => ({}) },
+    links: { type: profileSchema, default: () => ({}) },
+    promo: { type: profileSchema, default: () => ({}) }
+  },
   // limite de produtos do catálogo (0 = usar o padrão do site)
   productLimit: { type: Number, default: 0 },
   adminNote: { type: String, default: '' },

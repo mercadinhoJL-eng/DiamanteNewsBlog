@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Promo = require('../models/Promo');
 const { requireWriter, hasAccess } = require('../middleware/auth');
 const { typeOf } = require('../utils/types');
+const { profileOf, profileNameOf } = require('../utils/profiles');
 const { getSettings, hasBlockedWord } = require('../utils/robot');
 const { cleanUrl, toLocalInput, fromLocalInput } = require('../utils/media');
 const { fmtDate } = require('../utils/helpers');
@@ -35,7 +36,7 @@ const PROMO_BADGES = [
 ]; // selo rápido no card (opcional)
 
 function isPromo(u) {
-  return !!(u && u.blogName && typeOf(u) === 'promo');
+  return !!(u && profileNameOf(u, 'promo') && typeOf(u) === 'promo');
 }
 
 function isCloudinaryUrl(u) {
@@ -66,7 +67,8 @@ router.get('/', async (req, res, next) => {
       .select('title description category badge image priceCents expiresAt status reason views clicks createdAt')
       .lean();
     const now = new Date();
-    const shareUrl = res.locals.siteUrl + '/divulgacao/' + u.blogSlug;
+    const profile = profileOf(u, 'promo');
+    const shareUrl = res.locals.siteUrl + '/divulgacao/' + profile.blogSlug;
     res.render('promo-studio', {
       title: 'Minha Divulgação',
       promos,
@@ -75,6 +77,7 @@ router.get('/', async (req, res, next) => {
       isExpired,
       fmtDate,
       shareUrl,
+      profile,
       shareWa: 'https://wa.me/?text=' + encodeURIComponent('Confira meus anúncios no Diamante News: ' + shareUrl),
       saved: req.query.salvo || '',
       err: req.query.erro || ''
