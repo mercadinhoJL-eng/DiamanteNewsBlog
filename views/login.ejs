@@ -9,7 +9,7 @@
 html,body{height:100%;background:#020b2e;font-family:Roboto,Arial,sans-serif;color:#fff}
 body{overflow:hidden}
 /* A tela é desenhada em 1024 x 1536 (igual à imagem) e reduzida para caber no celular */
-#tela{position:absolute;left:50%;top:0;width:1024px;height:1536px;transform-origin:top center;
+#tela{position:fixed;left:0;top:0;width:1024px;height:1536px;transform-origin:top left;
  background:radial-gradient(ellipse at 50% 45%,#06185a 0,#020a2c 55%,#0431a8 100%)}
 #tela>*,.abs{position:absolute}
 a{text-decoration:none;color:inherit}
@@ -126,18 +126,28 @@ img{display:block}
   </nav>
 </main>
 <script>
-// Encaixa a tela inteira no celular, sem rolagem e sem corte
-var largura=0, altura=0;
+// Encaixa a tela inteira no celular, sem rolagem e sem corte:
+// escala pelo menor lado (largura/1024 ou altura/1536) e centraliza
+// com left/top em px a partir do canto superior esquerdo (sem translateX).
+var largura=0, alturaCheia=0;
 function ajustar(){
-  // ao abrir o teclado a altura diminui: mantém o tamanho para os campos não encolherem
-  if(innerWidth!==largura){largura=innerWidth;altura=0;}
-  altura=Math.max(altura,innerHeight);
-  var e=Math.min(largura/1024,altura/1536);
+  var w=document.documentElement.clientWidth||innerWidth;
+  var h=document.documentElement.clientHeight||innerHeight;
+  // rotação ou mudança de largura: recalcula a altura cheia do zero
+  if(w!==largura){largura=w;alturaCheia=h;}
+  // ao abrir o teclado a altura diminui: mantém a altura cheia para
+  // a escala não encolher os campos; só o topo encosta em 0
+  alturaCheia=Math.max(alturaCheia,h);
+  var e=Math.min(w/1024,alturaCheia/1536);
   var t=document.getElementById('tela');
-  t.style.transform='translateX(-50%) scale('+e+')';
-  t.style.top=Math.max(0,(altura-1536*e)/2)+'px';
+  t.style.left=((w-1024*e)/2)+'px';
+  t.style.top=Math.max(0,(h-1536*e)/2)+'px';
+  t.style.transform='scale('+e+')';
 }
 addEventListener('resize',ajustar);
+addEventListener('load',ajustar);
+addEventListener('orientationchange',ajustar);
+if(window.visualViewport)visualViewport.addEventListener('resize',ajustar);
 ajustar();
 // Alternância login/cadastro na mesma tela (mesmo comportamento de hoje)
 function mostrarCadastro(mostrar){
