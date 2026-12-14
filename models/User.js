@@ -19,7 +19,9 @@ const profileSchema = new mongoose.Schema({
   addrNeighborhood: { type: String, default: '' },
   addrStreet: { type: String, default: '' },
   addrNumber: { type: String, default: '' },
-  addrRef: { type: String, default: '' }
+  addrRef: { type: String, default: '' },
+  // true = exemplo criado pelo sistema (botão/VIP), ainda não editado por ela
+  exampleSeed: { type: Boolean, default: false }
 }, { _id: false });
 
 const userSchema = new mongoose.Schema({

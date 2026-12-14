@@ -24,6 +24,7 @@
     <div class="notice">⭐ Você está testando como VIP — tipo atual: <b><%= user.blogType %></b></div>
   <% } %>
 
+  <% if (saved === 'perfil') { %><div class="notice">✅ Perfil salvo! Nome, descrição e imagens ficaram guardados neste perfil, sem mudar os outros.</div><% } %>
   <% if (saved === 'published') { %><div class="notice">✅ Matéria salva e já está no ar.</div><% } %>
   <% if (saved === 'pending') { %><div class="notice warn">⏳ Matéria salva, mas está em análise pelo administrador antes de aparecer.</div><% } %>
   <% if (saved === 'hidden') { %><div class="notice warn">Matéria salva, mas continua oculta ao público.</div><% } %>
