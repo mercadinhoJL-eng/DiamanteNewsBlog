@@ -39,6 +39,9 @@ router.use(require('./linksPublic'));
 // Divulgação pública: /divulgacao/:slug, anúncio /d/:id e saída /d/:id/zap
 router.use(require('./promoPublic'));
 
+// Robozinha com IA: POST /api/robo (visitante e conta)
+router.use('/api', require('./robo'));
+
 // Painel do dono
 router.use('/admin/liberacoes', require('./liberacoes'));
 router.use('/admin/catalogo', require('./catalogAdmin'));
