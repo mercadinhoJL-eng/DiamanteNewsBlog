@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-// Identidade de um perfil de exemplo (só a admin usa, via Entrada VIP):
+// Identidade de uma loja do VIP (só a admin usa, via Entrada VIP):
 // cada tipo guarda nome, descrição, imagens, cores, endereço e slug
 // próprios, sem gravar por cima dos outros. Usuário comum não usa isto:
 // uma conta, um tipo, um perfil nos campos blog* de sempre.
@@ -19,9 +19,7 @@ const profileSchema = new mongoose.Schema({
   addrNeighborhood: { type: String, default: '' },
   addrStreet: { type: String, default: '' },
   addrNumber: { type: String, default: '' },
-  addrRef: { type: String, default: '' },
-  // true = exemplo criado pelo sistema (botão/VIP), ainda não editado por ela
-  exampleSeed: { type: Boolean, default: false }
+  addrRef: { type: String, default: '' }
 }, { _id: false });
 
 const userSchema = new mongoose.Schema({
@@ -55,7 +53,7 @@ const userSchema = new mongoose.Schema({
   addrStreet: { type: String, default: '' },
   addrNumber: { type: String, default: '' },
   addrRef: { type: String, default: '' },
-  // perfis de exemplo por tipo (privilégio só da admin/VIP; ver utils/profiles.js)
+  // uma identidade por tipo (privilégio só da admin/VIP; ver utils/profiles.js)
   profiles: {
     news: { type: profileSchema, default: () => ({}) },
     catalog: { type: profileSchema, default: () => ({}) },

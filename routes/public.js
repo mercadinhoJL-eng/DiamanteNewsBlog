@@ -31,18 +31,17 @@ async function activeAuthorIds() {
 
 const AUTHOR_FIELDS = 'blogName blogSlug blogLogo role blogType profiles';
 
- // Assinatura da matéria: nome/slug/logo do perfil de NOTÍCIAS do autor
-// (para a admin, o exemplo de notícias; para o usuário comum, o perfil
+// Assinatura da matéria: nome/slug/logo do perfil de NOTÍCIAS do autor
+// (para a admin, a gaveta de notícias; para o usuário comum, o perfil
 // único dele — igual a hoje).
 function authorView(author) {
   if (!author) return author;
   const view = profileView(author, 'news');
-  // Assinatura da matéria não some enquanto o exemplo de notícias da
-  // admin ainda não foi criado: usa nome/foto da conta, sem link para
-  // a página de outro exemplo.
+  // Sem gaveta de notícias salva, a assinatura não pega nome/foto de
+  // outra loja: mostra só o nome do site, sem link.
   if (author.role === 'admin' && !view.blogName) {
-    view.blogName = author.blogName || 'Diamante News';
-    view.blogLogo = author.blogLogo || '';
+    view.blogName = 'Diamante News';
+    view.blogLogo = '';
     view.blogSlug = '';
   }
   return view;
@@ -142,8 +141,8 @@ router.get('/n/:slug', async (req, res, next) => {
 router.get('/blog/:slug', async (req, res, next) => {
   try {
     await publishDue();
-    // Perfil de notícias: usuário comum no tipo dele; admin também pelo
-    // exemplo de notícias. O catálogo já tentou este endereço antes
+    // Perfil de notícias: usuário comum no tipo dele; admin pela gaveta
+    // de notícias. O catálogo já tentou este endereço antes
     // (catálogo e notícias dividem /blog/...; os slugs nunca repetem).
     let found = await findProfileOwner(User, 'news', req.params.slug, hasAccess);
     if (!found) {
