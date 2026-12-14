@@ -22,9 +22,12 @@ body{margin:0}
 .cx-top b{color:#5eead4}
 .cx-wrap{max-width:760px;margin:0 auto;padding:12px 14px 96px}
 .cx-store{position:relative;z-index:1}
-.cx-hero{display:block;width:calc(100% + 28px);height:150px;object-fit:cover;object-position:center;border-radius:0;margin:-12px 0 -42px -14px}
+.cx-hero{display:block;width:100vw;max-width:760px;height:auto;max-height:70vw;object-fit:cover;object-position:center;border-radius:0;margin:-12px 0 -40px calc(50% - min(50vw,380px))}
+@media(min-width:760px){.cx-hero{max-height:320px}}
+/* com capa, a barrinha do topo some e a capa fica colada em cima */
+body:has(.cx-hero) .cx-top{display:none}
 .cx-head{position:relative;text-align:center;padding:0 8px 10px}
-.cx-logo{width:108px;height:108px;border-radius:50%;object-fit:cover;border:3px solid var(--card,#13203a);background:var(--card,#13203a)}
+.cx-logo{position:relative;width:132px;height:132px;border-radius:50%;object-fit:cover;border:3px solid var(--card,#13203a);background:var(--card,#13203a)}
 .cx-head h1{margin:6px 0 2px;font-size:1.4rem}
 .cx-head p{margin:2px 0;color:var(--mut,#9fb0cf);font-size:.92rem}
 .cx-btn{display:inline-block;padding:11px 18px;border-radius:12px;background:#22c55e;color:#04210f;font-weight:700;text-decoration:none;border:0;font-size:1rem;cursor:pointer}
