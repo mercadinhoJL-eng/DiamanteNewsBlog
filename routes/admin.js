@@ -8,7 +8,7 @@ const Promo = require('../models/Promo');
 const { requireAdmin } = require('../middleware/auth');
 const { getSettings } = require('../utils/robot');
 const { fmtDate } = require('../utils/helpers');
-const { switchVipProfile, createExampleProfiles, exampleLinks } = require('../utils/profiles');
+const { switchVipProfile } = require('../utils/profiles');
 const { normalizePhone } = require('../utils/whatsapp');
 const { TERMS_VERSION, getType } = require('../utils/types');
 
@@ -69,7 +69,6 @@ router.get('/', async (req, res, next) => {
         totalViews: viewsAgg[0] ? viewsAgg[0].total : 0
       },
       settings, users, posts, links, promos, fmtDate, now,
-      examples: exampleLinks(req.user),
       ok: String(req.query.ok || ''),
       erro: String(req.query.erro || '')
     });
@@ -85,28 +84,15 @@ router.post('/testar/:tipo', async (req, res, next) => {
     const t = getType(String(req.params.tipo || ''));
     if (!t) return res.redirect('/admin');
     const u = req.user;
-    // Guarda a identidade do tipo que ela está saindo e garante a gaveta
-    // do tipo novo (limpa/exemplo daquele tipo, nunca clone do anterior):
-    // cada exemplo fica salvo na sua gaveta, sem gravar por cima.
-    await switchVipProfile(User, u, t.key, res.locals.siteUrl);
+    // Carrega a gaveta do tipo novo (ou formulário limpo, se ela ainda
+    // não salvou aquela loja). Salvar grava só naquela gaveta.
+    switchVipProfile(u, t.key);
     u.blogType = t.key;
     if (!u.typeTerms.some((x) => x.kind === t.key)) {
       u.typeTerms.push({ kind: t.key, version: TERMS_VERSION, at: new Date() });
     }
     await u.save();
     res.redirect('/estudio?vip=' + t.key);
-  } catch (e) { next(e); }
-});
-
-// Botão "Criar as 4 lojas de exemplo" — só admin (requireAdmin no router).
-// Um toque cria/completa as 4 identidades de exemplo nas gavetas, sem
-// sobrescrever identidade que ela já salvou e sem tocar em conteúdo
-// (produtos, anúncios, links, matérias). Apertar de novo só confere.
-router.post('/exemplos-criar', async (req, res, next) => {
-  try {
-    await createExampleProfiles(User, req.user, res.locals.siteUrl);
-    await req.user.save();
-    res.redirect('/admin?ok=exemplos#exemplos');
   } catch (e) { next(e); }
 });
 

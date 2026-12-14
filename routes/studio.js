@@ -7,8 +7,8 @@ const { CATEGORIES, uniqueSlug, makeSummary, fmtDate } = require('../utils/helpe
 const { getSettings, hasBlockedWord } = require('../utils/robot');
 const { parseUrls, cleanUrl, toLocalInput, fromLocalInput } = require('../utils/media');
 const { normalizePhone } = require('../utils/whatsapp');
-const { getType, typeOf } = require('../utils/types');
-const { profileOf, applyProfile, uniqueProfileSlug, EXAMPLE_PROFILES, isAdmin } = require('../utils/profiles');
+const { typeOf } = require('../utils/types');
+const { profileOf, applyProfile, uniqueProfileSlug } = require('../utils/profiles');
 const { UFS } = require('../utils/address');
 const { cleanColor } = require('../utils/colors');
 
@@ -17,29 +17,15 @@ const router = express.Router();
 const SETUP_TITLE = 'Configure seu blog';
 
 // Formulário de perfil: mostra a identidade do tipo atual da conta.
-// Para a admin (VIP), é a identidade de exemplo DAQUELE tipo; para o
-// usuário comum, o perfil único dele, como sempre.
+// Para a admin (VIP), é a gaveta DAQUELE tipo (limpa, se ela ainda não
+// salvou aquela loja); para o usuário comum, o perfil único dele.
 function setupView(req, res, error) {
   const type = typeOf(req.user);
-  const t = getType(type);
-  let profile = profileOf(req.user, type);
-  // Admin em tipo ainda sem gaveta: o formulário já vem com o exemplo
-  // DAQUELE tipo (nunca com nome/foto de outro exemplo).
-  if (isAdmin(req.user) && !profile.blogName && EXAMPLE_PROFILES[type]) {
-    profile = {
-      ...profile,
-      blogName: EXAMPLE_PROFILES[type].blogName,
-      blogBio: EXAMPLE_PROFILES[type].blogBio,
-      blogLogo: res.locals.siteUrl + '/icons/icon-512.png'
-    };
-  }
+  const profile = profileOf(req.user, type);
   return res.render('blog-setup', {
     title: SETUP_TITLE,
     error: error || null,
-    profile,
-    profileType: type,
-    profileTypeName: t ? t.icon + ' ' + t.name : type,
-    profilePath: type === 'links' ? '/links/' : type === 'promo' ? '/divulgacao/' : '/blog/'
+    profile
   });
 }
 
@@ -73,7 +59,7 @@ router.post('/blog', requireWriter, async (req, res, next) => {
     }
 
     // A identidade editada é a do tipo atual da conta. Só a admin tem
-    // uma identidade guardada por tipo (exemplos do VIP); o usuário comum
+    // uma identidade guardada por tipo (lojas do VIP); o usuário comum
     // grava no perfil único dele. Nenhum campo do formulário escolhe outro
     // tipo: forjar "blogType" ou "profiles[...]" não cria perfil de outro
     // tipo para usuário comum, e para a admin só vale o tipo aberto no VIP.

@@ -4,10 +4,6 @@
   <p class="muted">Este nome aparece em tudo que você publicar. O site continua sendo Diamante News.</p>
   <% if (error) { %><div class="notice warn"><%= error %></div><% } %>
 
-    <% if (user.role === 'admin') { %>
-      <div class="notice">⭐ VIP: você está editando o perfil de exemplo de <b><%= profileTypeName %></b>. Cada tipo tem nome, descrição e imagens próprios, salvos sem gravar por cima dos outros. Para editar outro exemplo, troque de tipo pela Entrada VIP no Painel Master.<% if (profile.blogSlug) { %><br>Endereço deste exemplo: <a href="<%= profilePath %><%= profile.blogSlug %>" target="_blank" style="text-decoration:underline"><%= profilePath %><%= profile.blogSlug %></a><% } %></div>
-    <% } %>
-
   <form method="post" action="/estudio/blog" class="form">
     <label>Nome do seu blog / negócio
       <input type="text" name="blogName" maxlength="50" required value="<%= profile.blogName %>" placeholder="Ex: Pizzaria do Zé">
@@ -103,9 +99,9 @@
     </div>
 
     <div class="cores-previa" id="coresPrevia">
-      <div class="previa-nome" id="previaNome"><%= profile.blogName || 'Nome da sua loja (exemplo)' %></div>
-      <div class="previa-texto" id="previaBio"><%= profile.blogBio || 'Sua descrição vai aparecer aqui (exemplo)' %></div>
-      <div class="previa-texto" id="previaEndereco">📍 Seu endereço vai aparecer aqui (exemplo)</div>
+      <div class="previa-nome" id="previaNome"><%= profile.blogName %></div>
+      <div class="previa-texto" id="previaBio"><%= profile.blogBio %></div>
+      <div class="previa-texto" id="previaEndereco"><% const partesEndereco = [profile.addrNeighborhood, profile.city, profile.addrState].filter(Boolean); %><% if (partesEndereco.length) { %>📍 <%= partesEndereco.join(' · ') %><% } %></div>
     </div>
     <small class="muted">Prévia de como fica no seu perfil, já com o seu papel de parede.</small>
     <script>
@@ -170,10 +166,10 @@
       var bioInput = document.querySelector('[name=blogBio]');
       var papelInput = document.getElementById('blogWallpaper');
       if (nomeInput) nomeInput.addEventListener('input', function () {
-        previaNome.textContent = nomeInput.value.trim() || 'Nome da sua loja (exemplo)';
+        previaNome.textContent = nomeInput.value.trim();
       });
       if (bioInput) bioInput.addEventListener('input', function () {
-        previaBio.textContent = bioInput.value.trim() || 'Sua descrição vai aparecer aqui (exemplo)';
+        previaBio.textContent = bioInput.value.trim();
       });
       if (papelInput) papelInput.addEventListener('input', atualizarPrevia);
       atualizarPrevia();
