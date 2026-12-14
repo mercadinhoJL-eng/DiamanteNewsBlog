@@ -4,6 +4,7 @@ const okMsg = {
   senha: '🔑 Senha redefinida! Avise o redator pelo WhatsApp.',
   zap: '✅ WhatsApp salvo!',
   config: '✅ Configurações salvas!',
+  exemplos: '⭐ As 4 lojas de exemplo estão criadas e salvas, cada uma com seu perfil único. Abra os endereços aqui embaixo para conferir!',
   excluido: '🗑️ Redator excluído.'
 };
 const errMsg = {
@@ -29,6 +30,18 @@ const errMsg = {
     <form method="post" action="/admin/testar/promo"><button class="btn primary">📣 Testar divulgação</button></form>
   </div>
   <p class="muted">Links e divulgação já têm módulo de publicação — ao escolher, você vai para o Estúdio e cadastra os grupos e os anúncios.</p>
+
+  <h2 class="sec" id="exemplos">⭐ Lojas de exemplo (só você, no VIP)</h2>
+  <p class="muted">Um toque cria e salva as 4 lojas de exemplo — notícias, catálogo, links e divulgação — cada uma com nome, descrição e foto próprios, sem gravar uma por cima da outra. Se você já editou um exemplo, o botão não mexe nele. Os usuários comuns continuam com uma conta e um tipo só.</p>
+  <form method="post" action="/admin/exemplos-criar"><button class="btn primary">⭐ Criar as 4 lojas de exemplo</button></form>
+  <% if (typeof examples !== 'undefined' && examples.some(e => e.exists)) { %>
+  <p class="muted" style="margin-top:12px">Endereços públicos dos exemplos (toque para abrir e conferir):</p>
+  <div class="row wrap">
+    <% examples.forEach(e => { %>
+      <% if (e.exists) { %><a class="btn" href="<%= e.path %>" target="_blank" rel="noopener"><%= e.name %> — <%= e.path %></a><% } %>
+    <% }) %>
+  </div>
+  <% } %>
 
   <div class="stats">
     <div class="stat"><b><%= stats.totalPosts %></b><span>Notícias</span></div>

@@ -36,7 +36,16 @@ const AUTHOR_FIELDS = 'blogName blogSlug blogLogo role blogType profiles';
 // único dele — igual a hoje).
 function authorView(author) {
   if (!author) return author;
-  return profileView(author, 'news');
+  const view = profileView(author, 'news');
+  // Assinatura da matéria não some enquanto o exemplo de notícias da
+  // admin ainda não foi criado: usa nome/foto da conta, sem link para
+  // a página de outro exemplo.
+  if (author.role === 'admin' && !view.blogName) {
+    view.blogName = author.blogName || 'Diamante News';
+    view.blogLogo = author.blogLogo || '';
+    view.blogSlug = '';
+  }
+  return view;
 }
 function withAuthorViews(posts) {
   return posts.map((p) => {

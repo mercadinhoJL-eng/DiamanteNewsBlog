@@ -8,7 +8,7 @@ const { getSettings, hasBlockedWord } = require('../utils/robot');
 const { parseUrls, cleanUrl, toLocalInput, fromLocalInput } = require('../utils/media');
 const { normalizePhone } = require('../utils/whatsapp');
 const { getType, typeOf } = require('../utils/types');
-const { profileOf, applyProfile, uniqueProfileSlug } = require('../utils/profiles');
+const { profileOf, applyProfile, uniqueProfileSlug, EXAMPLE_PROFILES, isAdmin } = require('../utils/profiles');
 const { UFS } = require('../utils/address');
 const { cleanColor } = require('../utils/colors');
 
@@ -22,10 +22,21 @@ const SETUP_TITLE = 'Configure seu blog';
 function setupView(req, res, error) {
   const type = typeOf(req.user);
   const t = getType(type);
+  let profile = profileOf(req.user, type);
+  // Admin em tipo ainda sem gaveta: o formulário já vem com o exemplo
+  // DAQUELE tipo (nunca com nome/foto de outro exemplo).
+  if (isAdmin(req.user) && !profile.blogName && EXAMPLE_PROFILES[type]) {
+    profile = {
+      ...profile,
+      blogName: EXAMPLE_PROFILES[type].blogName,
+      blogBio: EXAMPLE_PROFILES[type].blogBio,
+      blogLogo: res.locals.siteUrl + '/icons/icon-512.png'
+    };
+  }
   return res.render('blog-setup', {
     title: SETUP_TITLE,
     error: error || null,
-    profile: profileOf(req.user, type),
+    profile,
     profileType: type,
     profileTypeName: t ? t.icon + ' ' + t.name : type,
     profilePath: type === 'links' ? '/links/' : type === 'promo' ? '/divulgacao/' : '/blog/'
@@ -93,7 +104,7 @@ router.post('/blog', requireWriter, async (req, res, next) => {
     }
     applyProfile(u, type, identity);
     await u.save();
-    res.redirect('/estudio');
+    res.redirect('/estudio?salvo=perfil');
   } catch (e) { next(e); }
 });
 
